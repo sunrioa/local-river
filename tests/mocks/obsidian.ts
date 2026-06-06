@@ -26,12 +26,25 @@ export class Notice {
 
 export class Plugin {
   app: {
-    vault?: Vault;
-    workspace?: {
+    vault: Vault;
+    workspace: {
       getRightLeaf(split: boolean): WorkspaceLeaf;
       revealLeaf(leaf: WorkspaceLeaf): void;
     };
-  } = {};
+  } = {
+    vault: {
+      getAbstractFileByPath: () => null,
+      createFolder: async () => undefined,
+      create: async (path: string) => ({ path, basename: path, extension: "md" }),
+      read: async () => "",
+      process: async (_file: TFile, update: (content: string) => string) => update(""),
+      getMarkdownFiles: () => []
+    },
+    workspace: {
+      getRightLeaf: () => ({ setViewState: async () => undefined }),
+      revealLeaf: () => undefined
+    }
+  };
   addRibbonIcon(): HTMLElement {
     return document.createElement("button");
   }

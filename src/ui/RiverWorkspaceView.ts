@@ -6,7 +6,7 @@ import { renderWorkspaceShell } from "./renderers";
 export class RiverWorkspaceView extends ItemView {
   constructor(
     leaf: WorkspaceLeaf,
-    private readonly plugin?: LocalRiverPlugin
+    private readonly plugin: LocalRiverPlugin
   ) {
     super(leaf);
   }
@@ -21,8 +21,8 @@ export class RiverWorkspaceView extends ItemView {
 
   async onOpen(): Promise<void> {
     renderWorkspaceShell(this.contentEl, {
-      providers: this.plugin?.settings.providers,
-      defaultProviderId: this.plugin?.settings.defaultProviderId
+      providers: this.plugin.settings.providers,
+      defaultProviderId: this.plugin.settings.defaultProviderId
     });
     this.bindEvents();
   }
@@ -30,9 +30,7 @@ export class RiverWorkspaceView extends ItemView {
   private bindEvents(): void {
     const newTaskButton = this.contentEl.querySelector<HTMLButtonElement>(".local-river-new-task");
     newTaskButton?.addEventListener("click", () => {
-      if (this.plugin) {
-        void this.plugin.createTaskFromWorkspace(this.contentEl);
-      }
+      void this.plugin.createTaskFromWorkspace(this.contentEl);
     });
   }
 }

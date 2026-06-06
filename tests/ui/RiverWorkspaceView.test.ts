@@ -39,7 +39,11 @@ describe("renderWorkspaceShell", () => {
 
 describe("RiverWorkspaceView", () => {
   it("renders the workspace shell on open", async () => {
-    const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never);
+    const plugin = {
+      settings: { providers: [], defaultProviderId: "openai" },
+      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined)
+    };
+    const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
 
     await view.onOpen();
 
