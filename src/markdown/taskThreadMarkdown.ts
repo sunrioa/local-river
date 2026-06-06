@@ -19,6 +19,15 @@ export interface OpenAction {
   raw: string;
 }
 
+export interface FinalSummaryInput {
+  conclusion: string;
+  completedActions: string[];
+  remainingActions: string[];
+  decisions: string[];
+  patternCandidates: string[];
+  sources: string[];
+}
+
 export function createTaskThreadMarkdown(meta: TaskThreadMeta): string {
   const sectionBody = SECTIONS.map((section) => `## ${section}\n`).join("\n");
   return `---\nriver:\n  type: task-thread\n  status: ${meta.status}\n  provider: ${meta.providerId}\n  model: ${meta.model}\n  created: ${meta.created}\n  updated: ${meta.updated}\n  tags:\n    - river\n---\n\n# ${meta.title}\n\n${sectionBody}`;
@@ -38,6 +47,15 @@ export function extractOpenActions(markdown: string): OpenAction[] {
     .split(/\r?\n/)
     .filter((line) => /^- \[ \] .+/.test(line.trim()))
     .map((raw) => ({ raw, text: raw.replace(/^- \[ \] /, "").trim() }));
+}
+
+export function appendFinalSummary(markdown: string, summary: FinalSummaryInput): string {
+  const block = `\n${summary.conclusion}\n\n### Completed actions\n\n${toList(summary.completedActions)}\n\n### Remaining actions\n\n${toList(summary.remainingActions)}\n\n### Decision summary\n\n${toList(summary.decisions)}\n\n### Sources\n\n${toList(summary.sources)}\n`;
+  const withSummary = insertIntoSection(markdown, "Final Summary", block);
+  const candidates = summary.patternCandidates
+    .map((candidate) => `\n### ${candidate}\n\n- status: candidate\n- source: current task thread\n`)
+    .join("\n");
+  return insertIntoSection(withSummary, "Pattern Candidates", candidates);
 }
 
 export function insertIntoSection(markdown: string, section: string, block: string): string {
@@ -74,6 +92,10 @@ function quoteMarkdownBlock(markdown: string): string {
     .split(/\r?\n/)
     .map((line) => (line.length > 0 ? `> ${line}` : ">"))
     .join("\n");
+}
+
+function toList(items: string[]): string {
+  return items.length > 0 ? items.map((item) => `- ${item}`).join("\n") : "- None";
 }
 
 function escapeRegExp(value: string): string {

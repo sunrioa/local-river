@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appendRiverTurn, createTaskThreadMarkdown, extractOpenActions } from "../../src/markdown/taskThreadMarkdown";
+import { appendFinalSummary, appendRiverTurn, createTaskThreadMarkdown, extractOpenActions } from "../../src/markdown/taskThreadMarkdown";
 
 describe("task thread Markdown", () => {
   it("creates a task thread with frontmatter and required sections", () => {
@@ -120,5 +120,28 @@ describe("task thread Markdown", () => {
     expect(updated).toContain("> ## Actions");
     expect(updated).toContain("> - [ ] Response action stays quoted");
     expect(actions).toEqual([]);
+  });
+
+  it("appends final summary and pattern candidates", () => {
+    const base = createTaskThreadMarkdown({
+      title: "Task",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    const updated = appendFinalSummary(base, {
+      conclusion: "Markdown-first is accepted.",
+      completedActions: ["Create markdown helpers"],
+      remainingActions: ["Wire close task command"],
+      decisions: ["Keep thread files markdown-first"],
+      patternCandidates: ["Thread-first local agent"],
+      sources: ["[[River/Threads/task]]"]
+    });
+
+    expect(updated).toContain("Markdown-first is accepted.");
+    expect(updated).toContain("- status: candidate");
+    expect(updated).toContain("Thread-first local agent");
   });
 });
