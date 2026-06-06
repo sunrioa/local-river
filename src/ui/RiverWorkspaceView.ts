@@ -1,9 +1,13 @@
 import { ItemView, type WorkspaceLeaf } from "obsidian";
+import type LocalRiverPlugin from "../main";
 import { PLUGIN_NAME, VIEW_TYPE_RIVER_WORKSPACE } from "../constants";
 import { renderWorkspaceShell } from "./renderers";
 
 export class RiverWorkspaceView extends ItemView {
-  constructor(leaf: WorkspaceLeaf) {
+  constructor(
+    leaf: WorkspaceLeaf,
+    private readonly plugin?: LocalRiverPlugin
+  ) {
     super(leaf);
   }
 
@@ -16,6 +20,19 @@ export class RiverWorkspaceView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    renderWorkspaceShell(this.contentEl);
+    renderWorkspaceShell(this.contentEl, {
+      providers: this.plugin?.settings.providers,
+      defaultProviderId: this.plugin?.settings.defaultProviderId
+    });
+    this.bindEvents();
+  }
+
+  private bindEvents(): void {
+    const newTaskButton = this.contentEl.querySelector<HTMLButtonElement>(".local-river-new-task");
+    newTaskButton?.addEventListener("click", () => {
+      if (this.plugin) {
+        void this.plugin.createTaskFromWorkspace(this.contentEl);
+      }
+    });
   }
 }

@@ -20,6 +20,21 @@ describe("renderWorkspaceShell", () => {
 
     expect(root.querySelector(".local-river-prompt")?.getAttribute("aria-label")).toBe("Ask River about this task");
   });
+
+  it("renders controls for provider selection and action sync", () => {
+    const root = document.createElement("div");
+    renderWorkspaceShell(root, {
+      providers: [
+        { id: "openai", type: "openai-compatible", name: "OpenAI", apiKey: "", defaultModel: "gpt-4.1" },
+        { id: "gemini", type: "gemini", name: "Gemini", apiKey: "", defaultModel: "gemini-2.0-flash" }
+      ],
+      defaultProviderId: "gemini"
+    });
+
+    expect(root.querySelector(".local-river-provider-select")).toBeTruthy();
+    expect(root.querySelector<HTMLSelectElement>(".local-river-provider-select")?.value).toBe("gemini");
+    expect(root.querySelector(".local-river-sync-actions")).toBeTruthy();
+  });
 });
 
 describe("RiverWorkspaceView", () => {
@@ -31,6 +46,19 @@ describe("RiverWorkspaceView", () => {
     expect(view.contentEl.querySelector(".local-river-task-list")?.textContent).toContain("Tasks");
     expect(view.contentEl.querySelector(".local-river-thread")?.textContent).toContain("Current thread");
     expect(view.contentEl.querySelector(".local-river-side")?.textContent).toContain("Context");
+  });
+
+  it("delegates new task clicks to the plugin workspace creator", async () => {
+    const plugin = {
+      settings: { providers: [], defaultProviderId: "openai" },
+      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined)
+    };
+    const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
+
+    await view.onOpen();
+    view.contentEl.querySelector<HTMLButtonElement>(".local-river-new-task")?.click();
+
+    expect(plugin.createTaskFromWorkspace).toHaveBeenCalledWith(view.contentEl);
   });
 });
 
