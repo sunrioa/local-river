@@ -45,7 +45,7 @@ Use a development Vault for this smoke path:
 
 1. Copy `manifest.json`, `main.js`, and `styles.css` into `<development-vault>/.obsidian/plugins/local-river/`.
 2. Reload Obsidian and enable Local River under Community plugins.
-3. Open the Local River workspace with the ribbon icon or the **Open Local River workspace** command from the command palette.
+3. Open the Local River workspace with the ribbon icon or the **Open task workspace** command from the command palette.
 4. Enter `smoke test task` as the task title.
 5. Click **New task**.
 6. Confirm the task thread Markdown exists at `River/Threads/<date>_smoke-test-task.md`.
