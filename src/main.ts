@@ -1,6 +1,6 @@
 import { Notice, Plugin, type WorkspaceLeaf } from "obsidian";
 import { PLUGIN_NAME, VIEW_TYPE_RIVER_WORKSPACE } from "./constants";
-import type { RiverSettings } from "./types";
+import type { ProviderProfile, RiverSettings } from "./types";
 import { RiverSettingTab } from "./settings/RiverSettingTab";
 import { mergeSettings } from "./settings/settingsStore";
 import { RiverWorkspaceView } from "./ui/RiverWorkspaceView";
@@ -56,12 +56,24 @@ export default class LocalRiverPlugin extends Plugin {
       return;
     }
 
-    const providerSelect = root.querySelector<HTMLSelectElement>(".local-river-provider-select");
-    const providerId = providerSelect?.value || this.settings.defaultProviderId;
-    const provider = findProviderProfile(this.settings.providers, providerId);
-    const service = new TaskThreadService(new ObsidianRiverVault(this.app.vault), this.settings.riverRoot);
-    const date = new Date().toISOString().slice(0, 10);
-    const path = await service.createTask(title, provider.id, provider.defaultModel, date);
-    new Notice(`Created River task: ${path}`);
+    try {
+      const providerSelect = root.querySelector<HTMLSelectElement>(".local-river-provider-select");
+      const provider = this.findWorkspaceProvider(providerSelect?.value);
+      const service = new TaskThreadService(new ObsidianRiverVault(this.app.vault), this.settings.riverRoot);
+      const date = new Date().toISOString().slice(0, 10);
+      const path = await service.createTask(title, provider.id, provider.defaultModel, date);
+      new Notice(`Created River task: ${path}`);
+    } catch {
+      new Notice("Could not create River task. Check your River settings and vault permissions.");
+    }
+  }
+
+  private findWorkspaceProvider(selectedProviderId: string | undefined): ProviderProfile {
+    const selectedProvider = this.settings.providers.find((provider) => provider.id === selectedProviderId);
+    if (selectedProvider) {
+      return selectedProvider;
+    }
+
+    return findProviderProfile(this.settings.providers, this.settings.defaultProviderId);
   }
 }
