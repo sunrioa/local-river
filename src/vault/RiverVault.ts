@@ -15,8 +15,13 @@ export class ObsidianRiverVault implements RiverVault {
 
   async ensureFolder(path: string): Promise<void> {
     const normalized = normalizePath(path);
-    if (!this.vault.getAbstractFileByPath(normalized)) {
+    const existing = this.vault.getAbstractFileByPath(normalized);
+    if (!existing) {
       await this.vault.createFolder(normalized);
+      return;
+    }
+    if (this.isFile(existing)) {
+      throw new Error(`Cannot create folder because a file exists at: ${normalized}`);
     }
   }
 
@@ -29,7 +34,10 @@ export class ObsidianRiverVault implements RiverVault {
     const normalized = normalizePath(path);
     const existing = this.vault.getAbstractFileByPath(normalized);
     if (existing) {
-      await this.vault.process(existing as TFile, () => content);
+      if (!this.isFile(existing)) {
+        throw new Error(`Cannot write file because a folder exists at: ${normalized}`);
+      }
+      await this.vault.process(existing, () => content);
       return;
     }
     await this.vault.create(normalized, content);
@@ -50,9 +58,13 @@ export class ObsidianRiverVault implements RiverVault {
 
   private getFile(path: string): TFile {
     const file: TAbstractFile | null = this.vault.getAbstractFileByPath(normalizePath(path));
-    if (!file || !("extension" in file)) {
+    if (!file || !this.isFile(file)) {
       throw new Error(`File not found: ${path}`);
     }
-    return file as TFile;
+    return file;
+  }
+
+  private isFile(file: TAbstractFile): file is TFile {
+    return "extension" in file;
   }
 }
