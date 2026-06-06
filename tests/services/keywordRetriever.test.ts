@@ -69,4 +69,78 @@ describe("keywordSearch", () => {
 
     expect(results[0].excerpt).toBe("Overview line");
   });
+
+  it("normalizes punctuation, wikilink wrappers, and duplicate query terms", () => {
+    const results = keywordSearch(
+      [
+        { path: "A.md", title: "API", content: "Body with service-a details" },
+        { path: "B.md", title: "API", content: "No matching service details" }
+      ],
+      "api, [[service-a]] api",
+      [],
+      5
+    );
+
+    expect(results.map((result) => result.path)).toEqual(["A.md", "B.md"]);
+    expect(results.map((result) => result.score)).toEqual(
+      keywordSearch(
+        [
+          { path: "A.md", title: "API", content: "Body with service-a details" },
+          { path: "B.md", title: "API", content: "No matching service details" }
+        ],
+        "api [[service-a]]",
+        [],
+        5
+      ).map((result) => result.score)
+    );
+    expect(results[0].score).toBeGreaterThan(results[1].score);
+  });
+
+  it("excludes paths case-insensitively after Unicode normalization", () => {
+    const results = keywordSearch(
+      [
+        { path: "Private/A.md", title: "API", content: "" },
+        { path: "Caf\u00e9/C.md", title: "API", content: "" },
+        { path: "Public/B.md", title: "API", content: "" }
+      ],
+      "api",
+      ["private", "Cafe\u0301"],
+      5
+    );
+
+    expect(results.map((result) => result.path)).toEqual(["Public/B.md"]);
+  });
+
+  it("ranks broad multi-term matches above single title-only matches", () => {
+    const results = keywordSearch(
+      [
+        { path: "A.md", title: "API", content: "" },
+        { path: "B.md", title: "Operations", content: "api service-a river latency" }
+      ],
+      "api service-a river latency",
+      [],
+      5
+    );
+
+    expect(results.map((result) => result.path)).toEqual(["B.md", "A.md"]);
+  });
+
+  it("truncates excerpts without splitting surrogate pairs", () => {
+    const results = keywordSearch(
+      [
+        {
+          path: "Emoji.md",
+          title: "emoji",
+          content: `${"a".repeat(219)}😀 trailing`
+        }
+      ],
+      "emoji",
+      [],
+      5
+    );
+
+    expect(results[0].excerpt).toBe(`${"a".repeat(219)}😀`);
+    expect(results[0].excerpt).not.toContain("\uFFFD");
+    expect(Array.from(results[0].excerpt)).toHaveLength(220);
+  });
 });

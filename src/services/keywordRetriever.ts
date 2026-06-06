@@ -12,11 +12,7 @@ export function keywordSearch(
   excludedPaths: string[],
   limit: number
 ): ContextSource[] {
-  const terms = query
-    .toLowerCase()
-    .split(/\s+/)
-    .map((term) => term.trim())
-    .filter(Boolean);
+  const terms = parseTerms(query);
 
   if (terms.length === 0 || limit <= 0) {
     return [];
@@ -25,15 +21,12 @@ export function keywordSearch(
   return notes
     .filter((note) => !isExcludedPath(note.path, excludedPaths))
     .map((note) => {
-      const title = note.title.toLowerCase();
-      const path = note.path.toLowerCase();
-      const content = note.content.toLowerCase();
-      const score = terms.reduce((total, term) => {
-        const titleHit = title.includes(term) ? 5 : 0;
-        const pathHit = path.includes(term) ? 3 : 0;
-        const bodyHit = content.includes(term) ? 1 : 0;
-        return total + titleHit + pathHit + bodyHit;
-      }, 0);
+      const title = normalizeSearchText(note.title);
+      const path = normalizeSearchText(note.path);
+      const content = normalizeSearchText(note.content);
+      const termScores = terms.map((term) => scoreTerm(term, title, path, content));
+      const matchedTerms = termScores.filter((score) => score > 0).length;
+      const score = termScores.reduce((total, termScore) => total + termScore, 0) + matchedTerms * 2;
 
       return {
         path: note.path,
@@ -47,6 +40,33 @@ export function keywordSearch(
     .slice(0, limit);
 }
 
+function parseTerms(query: string): string[] {
+  const terms = query
+    .split(/\s+/)
+    .flatMap((term) => normalizeQueryTerm(term).split(/\s+/))
+    .filter(Boolean);
+
+  return Array.from(new Set(terms));
+}
+
+function normalizeQueryTerm(term: string): string {
+  return normalizeSearchText(term)
+    .replace(/\[\[|\]\]/g, " ")
+    .replace(/[^\p{L}\p{N}-]+/gu, " ")
+    .trim();
+}
+
+function normalizeSearchText(text: string): string {
+  return text.normalize("NFC").toLowerCase();
+}
+
+function scoreTerm(term: string, title: string, path: string, content: string): number {
+  const titleHit = title.includes(term) ? 4 : 0;
+  const pathHit = path.includes(term) ? 2 : 0;
+  const bodyHit = content.includes(term) ? 1 : 0;
+  return titleHit + pathHit + bodyHit;
+}
+
 function isExcludedPath(path: string, excludedPaths: string[]): boolean {
   const normalizedPath = normalizePath(path);
 
@@ -57,11 +77,13 @@ function isExcludedPath(path: string, excludedPaths: string[]): boolean {
 }
 
 function normalizePath(path: string): string {
-  return path.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  return normalizeSearchText(path).replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
 }
 
 function buildExcerpt(content: string, terms: string[]): string {
   const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
-  const match = lines.find((line) => terms.some((term) => line.toLowerCase().includes(term)));
-  return (match ?? lines[0] ?? "").slice(0, 220);
+  const match = lines.find((line) => terms.some((term) => normalizeSearchText(line).includes(term)));
+  return Array.from(match ?? lines[0] ?? "")
+    .slice(0, 220)
+    .join("");
 }
