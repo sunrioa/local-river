@@ -125,6 +125,20 @@ describe("keywordSearch", () => {
     expect(results.map((result) => result.path)).toEqual(["B.md", "A.md"]);
   });
 
+  it("ranks two-term body matches above earlier-path single title hits", () => {
+    const results = keywordSearch(
+      [
+        { path: "A.md", title: "API", content: "" },
+        { path: "B.md", title: "Operations", content: "api latency" }
+      ],
+      "api latency",
+      [],
+      5
+    );
+
+    expect(results.map((result) => result.path)).toEqual(["B.md", "A.md"]);
+  });
+
   it("truncates excerpts without splitting surrogate pairs", () => {
     const results = keywordSearch(
       [

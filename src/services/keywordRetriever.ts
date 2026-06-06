@@ -25,19 +25,21 @@ export function keywordSearch(
       const path = normalizeSearchText(note.path);
       const content = normalizeSearchText(note.content);
       const termScores = terms.map((term) => scoreTerm(term, title, path, content));
-      const matchedTerms = termScores.filter((score) => score > 0).length;
-      const score = termScores.reduce((total, termScore) => total + termScore, 0) + matchedTerms * 2;
+      const matchedTermCount = termScores.filter((score) => score > 0).length;
+      const score = termScores.reduce((total, termScore) => total + termScore, 0) + matchedTermCount * 2;
 
       return {
         path: note.path,
         title: note.title,
         score,
-        excerpt: buildExcerpt(note.content, terms)
+        excerpt: buildExcerpt(note.content, terms),
+        matchedTermCount
       };
     })
     .filter((result) => result.score > 0)
-    .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path))
-    .slice(0, limit);
+    .sort((a, b) => b.matchedTermCount - a.matchedTermCount || b.score - a.score || a.path.localeCompare(b.path))
+    .slice(0, limit)
+    .map(({ matchedTermCount: _matchedTermCount, ...result }) => result);
 }
 
 function parseTerms(query: string): string[] {
