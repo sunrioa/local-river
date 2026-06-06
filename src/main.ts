@@ -12,6 +12,7 @@ import { isTaskThreadMarkdownPath, syncOpenActions } from "./services/actionSync
 
 export default class LocalRiverPlugin extends Plugin {
   declare settings: RiverSettings;
+  private actionSyncQueue: Promise<void> = Promise.resolve();
 
   async onload(): Promise<void> {
     this.settings = mergeSettings((await this.loadData()) as Partial<RiverSettings> | undefined);
@@ -110,6 +111,14 @@ export default class LocalRiverPlugin extends Plugin {
   }
 
   private async syncOpenActionsSafely(): Promise<void> {
+    this.actionSyncQueue = this.actionSyncQueue.then(
+      () => this.runOpenActionsSync(),
+      () => this.runOpenActionsSync()
+    );
+    return this.actionSyncQueue;
+  }
+
+  private async runOpenActionsSync(): Promise<void> {
     try {
       await syncOpenActions(new ObsidianRiverVault(this.app.vault), this.settings.riverRoot, this.settings.language);
     } catch {

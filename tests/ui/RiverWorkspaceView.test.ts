@@ -50,12 +50,21 @@ function createPluginWithVault(vault: Vault, settings: Partial<RiverSettings> = 
   return plugin;
 }
 
-function createMemoryVault(): Vault & { files: Map<string, string>; folders: Set<string> } {
+type VaultEventName = "create" | "modify" | "delete";
+
+function createMemoryVault(): Vault & {
+  files: Map<string, string>;
+  folders: Set<string>;
+  emit(name: VaultEventName, path: string): void;
+  listeners: Map<string, Array<(file: { path: string }) => void>>;
+} {
   const files = new Map<string, string>();
   const folders = new Set<string>();
+  const listeners = new Map<string, Array<(file: { path: string }) => void>>();
   const vault = {
     files,
     folders,
+    listeners,
     getAbstractFileByPath: (path: string) => {
       if (files.has(path)) {
         return { path, basename: path.split("/").pop() ?? path, extension: "md" };
@@ -79,9 +88,24 @@ function createMemoryVault(): Vault & { files: Map<string, string>; folders: Set
       return updated;
     },
     getMarkdownFiles: () =>
-      Array.from(files.keys()).map((path) => ({ path, basename: path.split("/").pop() ?? path, extension: "md" }))
+      Array.from(files.keys()).map((path) => ({ path, basename: path.split("/").pop() ?? path, extension: "md" })),
+    on: (name: VaultEventName, callback: (file: { path: string }) => void): unknown => {
+      listeners.set(name, [...(listeners.get(name) ?? []), callback]);
+      return { name, callback };
+    },
+    emit: (name: VaultEventName, path: string): void => {
+      for (const callback of listeners.get(name) ?? []) {
+        callback({ path });
+      }
+    }
   };
   return vault as never;
+}
+
+async function flushPromises(): Promise<void> {
+  for (let index = 0; index < 10; index += 1) {
+    await Promise.resolve();
+  }
 }
 
 beforeEach(() => {
@@ -239,6 +263,45 @@ describe("LocalRiverPlugin.activateView", () => {
     expect(getRightLeaf).toHaveBeenCalledWith(true);
     expect(leaf.setViewState).toHaveBeenCalledWith({ type: VIEW_TYPE_RIVER_WORKSPACE, active: true });
     expect(revealLeaf).toHaveBeenCalledWith(leaf);
+  });
+});
+
+describe("LocalRiverPlugin action sync events", () => {
+  it("refreshes open actions from thread vault events and ignores the action index itself", async () => {
+    const vault = createMemoryVault();
+    const plugin = createPluginWithVault(vault);
+
+    await plugin.onload();
+
+    expect(vault.listeners.get("create")).toHaveLength(1);
+    expect(vault.listeners.get("modify")).toHaveLength(1);
+    expect(vault.listeners.get("delete")).toHaveLength(1);
+
+    const threadPath = "River/Threads/2026-06-06_event-task.md";
+    vault.files.set(threadPath, "# Event task\n\n## 行动项\n\n- [ ] First action\n");
+    vault.emit("create", threadPath);
+    await flushPromises();
+
+    expect(vault.files.get("River/Actions/open.md")).toContain("- [ ] First action");
+
+    vault.files.set(threadPath, "# Event task\n\n## 行动项\n\n- [ ] Updated action\n");
+    vault.emit("modify", threadPath);
+    await flushPromises();
+
+    expect(vault.files.get("River/Actions/open.md")).toContain("- [ ] Updated action");
+    expect(vault.files.get("River/Actions/open.md")).not.toContain("First action");
+
+    vault.files.set("River/Actions/open.md", "sentinel");
+    vault.emit("modify", "River/Actions/open.md");
+    await flushPromises();
+
+    expect(vault.files.get("River/Actions/open.md")).toBe("sentinel");
+
+    vault.files.delete(threadPath);
+    vault.emit("delete", threadPath);
+    await flushPromises();
+
+    expect(vault.files.get("River/Actions/open.md")).toBe("# 未完成行动项\n\n没有未完成行动项。\n");
   });
 });
 
