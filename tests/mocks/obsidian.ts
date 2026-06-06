@@ -67,19 +67,63 @@ export class PluginSettingTab {
 }
 
 export class Setting {
-  constructor(public containerEl: HTMLElement) {}
-  setName(): this {
+  settingEl: HTMLElement;
+  nameEl: HTMLElement;
+  descEl: HTMLElement;
+  controlEl: HTMLElement;
+
+  constructor(public containerEl: HTMLElement) {
+    this.settingEl = containerEl.createDiv({ cls: "setting-item" });
+    const infoEl = this.settingEl.createDiv({ cls: "setting-item-info" });
+    this.nameEl = infoEl.createDiv({ cls: "setting-item-name" });
+    this.descEl = infoEl.createDiv({ cls: "setting-item-description" });
+    this.controlEl = this.settingEl.createDiv({ cls: "setting-item-control" });
+  }
+  setName(name: string): this {
+    this.nameEl.textContent = name;
     return this;
   }
-  setDesc(): this {
+  setDesc(desc: string): this {
+    this.descEl.textContent = desc;
     return this;
   }
-  addText(callback?: (component: { setValue(value: string): void; onChange(callback: (value: string) => void): void }) => void): this {
-    callback?.({ setValue: () => undefined, onChange: () => undefined });
+  addText(callback?: (component: { inputEl: HTMLInputElement; setValue(value: string): void; onChange(callback: (value: string) => void): void }) => void): this {
+    const inputEl = document.createElement("input");
+    inputEl.type = "text";
+    this.controlEl.appendChild(inputEl);
+    callback?.({
+      inputEl,
+      setValue: (value: string) => {
+        inputEl.value = value;
+      },
+      onChange: (handler: (value: string) => void) => {
+        inputEl.addEventListener("change", () => {
+          void handler(inputEl.value);
+        });
+      }
+    });
     return this;
   }
-  addDropdown(callback?: (component: { addOption(value: string, display: string): void; setValue(value: string): void; onChange(callback: (value: string) => void): void }) => void): this {
-    callback?.({ addOption: () => undefined, setValue: () => undefined, onChange: () => undefined });
+  addDropdown(callback?: (component: { selectEl: HTMLSelectElement; addOption(value: string, display: string): void; setValue(value: string): void; onChange(callback: (value: string) => void): void }) => void): this {
+    const selectEl = document.createElement("select");
+    this.controlEl.appendChild(selectEl);
+    callback?.({
+      selectEl,
+      addOption: (value: string, display: string) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = display;
+        selectEl.appendChild(option);
+      },
+      setValue: (value: string) => {
+        selectEl.value = value;
+      },
+      onChange: (handler: (value: string) => void) => {
+        selectEl.addEventListener("change", () => {
+          void handler(selectEl.value);
+        });
+      }
+    });
     return this;
   }
   addButton(callback?: (component: { setButtonText(value: string): void; onClick(callback: () => void): void }) => void): this {
