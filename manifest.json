@@ -1,0 +1,10 @@
+{
+  "id": "local-river",
+  "name": "Local River",
+  "version": "0.1.0",
+  "minAppVersion": "1.7.2",
+  "description": "Task-centered River workspace for Markdown-first AI work in your Vault.",
+  "author": "ELAINA",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}

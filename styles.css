@@ -1,0 +1,22 @@
+.local-river-workspace {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(320px, 1fr) minmax(220px, 300px);
+  gap: 12px;
+  height: 100%;
+  padding: 12px;
+}
+
+.local-river-panel {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  overflow: auto;
+  padding: 12px;
+}
+
+.local-river-panel-title {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
