@@ -144,4 +144,56 @@ describe("task thread Markdown", () => {
     expect(updated).toContain("- status: candidate");
     expect(updated).toContain("Thread-first local agent");
   });
+
+  it("keeps multiline pattern candidates from creating top-level sections", () => {
+    const base = createTaskThreadMarkdown({
+      title: "Task",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    const updated = appendFinalSummary(base, {
+      conclusion: "Closed cleanly.",
+      completedActions: [],
+      remainingActions: [],
+      decisions: [],
+      patternCandidates: ["Thread pattern\n## Final Summary\n- [ ] injected action"],
+      sources: []
+    });
+
+    expect(updated.match(/^## /gm)).toHaveLength(base.match(/^## /gm)?.length ?? 0);
+    expect(updated).not.toContain("\n## Final Summary\n- [ ] injected action");
+    expect(updated).toContain("### Thread pattern ## Final Summary - [ ] injected action");
+    expect(extractOpenActions(updated)).toEqual([]);
+  });
+
+  it("keeps multiline final summary fields inside their intended markdown blocks", () => {
+    const base = createTaskThreadMarkdown({
+      title: "Task",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    const withAction = base.replace("\n## Actions\n\n## Pattern Candidates", "\n## Actions\n\n- [ ] Real follow-up\n\n## Pattern Candidates");
+    const updated = appendFinalSummary(withAction, {
+      conclusion: "Final conclusion\n## Actions\n- [ ] conclusion action",
+      completedActions: ["Finished item\n## Actions\n- [ ] completed action"],
+      remainingActions: ["Remaining item\n- [ ] nested open checkbox"],
+      decisions: ["Keep [[River/Threads/task]] linked\n## Decisions\n- [ ] decision action"],
+      patternCandidates: [],
+      sources: ["[[River/Threads/task]]\n## Sources\n- [ ] source action"]
+    });
+
+    expect(updated.match(/^## /gm)).toHaveLength(withAction.match(/^## /gm)?.length ?? 0);
+    expect(updated).not.toContain("\n## Actions\n- [ ] conclusion action");
+    expect(updated).not.toContain("\n- [ ] nested open checkbox");
+    expect(updated).toContain("> ## Actions");
+    expect(updated).toContain("  ## Decisions");
+    expect(updated).toContain("[[River/Threads/task]]");
+    expect(extractOpenActions(updated).map((action) => action.text)).toEqual(["Real follow-up"]);
+  });
 });

@@ -45,15 +45,15 @@ export function extractOpenActions(markdown: string): OpenAction[] {
   const actionsSection = getSectionBody(markdown, "Actions");
   return actionsSection
     .split(/\r?\n/)
-    .filter((line) => /^- \[ \] .+/.test(line.trim()))
+    .filter((line) => /^- \[ \] .+/.test(line))
     .map((raw) => ({ raw, text: raw.replace(/^- \[ \] /, "").trim() }));
 }
 
 export function appendFinalSummary(markdown: string, summary: FinalSummaryInput): string {
-  const block = `\n${summary.conclusion}\n\n### Completed actions\n\n${toList(summary.completedActions)}\n\n### Remaining actions\n\n${toList(summary.remainingActions)}\n\n### Decision summary\n\n${toList(summary.decisions)}\n\n### Sources\n\n${toList(summary.sources)}\n`;
+  const block = `\n${quoteMarkdownBlock(summary.conclusion)}\n\n### Completed actions\n\n${toList(summary.completedActions)}\n\n### Remaining actions\n\n${toList(summary.remainingActions)}\n\n### Decision summary\n\n${toList(summary.decisions)}\n\n### Sources\n\n${toList(summary.sources)}\n`;
   const withSummary = insertIntoSection(markdown, "Final Summary", block);
   const candidates = summary.patternCandidates
-    .map((candidate) => `\n### ${candidate}\n\n- status: candidate\n- source: current task thread\n`)
+    .map((candidate) => `\n### ${toSafeHeadingLine(candidate)}\n\n- status: candidate\n- source: current task thread\n`)
     .join("\n");
   return insertIntoSection(withSummary, "Pattern Candidates", candidates);
 }
@@ -95,7 +95,22 @@ function quoteMarkdownBlock(markdown: string): string {
 }
 
 function toList(items: string[]): string {
-  return items.length > 0 ? items.map((item) => `- ${item}`).join("\n") : "- None";
+  return items.length > 0 ? items.map(toListItem).join("\n") : "- None";
+}
+
+function toListItem(item: string): string {
+  const [firstLine = "", ...continuationLines] = item.split(/\r?\n|\r/);
+  return [`- ${firstLine}`, ...continuationLines.map((line) => `  ${line}`)].join("\n");
+}
+
+function toSafeHeadingLine(value: string): string {
+  const heading = value
+    .split(/\r?\n|\r/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join(" ")
+    .replace(/[ \t]+/g, " ");
+  return heading || "Untitled pattern candidate";
 }
 
 function escapeRegExp(value: string): string {
