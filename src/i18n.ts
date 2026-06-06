@@ -40,7 +40,11 @@ export type TranslationKey =
   | "notice.workspaceOpened"
   | "notice.vaultUnavailable"
   | "notice.enterTaskTitle"
+  | "notice.enterRiverPrompt"
+  | "notice.providerApiKeyMissing"
   | "notice.taskCreated"
+  | "notice.riverResponseAppended"
+  | "notice.riverAskFailed"
   | "notice.actionSyncFailed"
   | "notice.taskCreateFailed";
 
@@ -85,7 +89,11 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "notice.workspaceOpened": "Local River 工作区已打开",
     "notice.vaultUnavailable": "Local River 无法访问当前 Vault",
     "notice.enterTaskTitle": "请先输入任务标题",
+    "notice.enterRiverPrompt": "请先输入要询问 River 的问题",
+    "notice.providerApiKeyMissing": "请先配置所选 Provider 的 API Key",
     "notice.taskCreated": "已创建 River 任务：{path}",
+    "notice.riverResponseAppended": "River 已回复：{path}",
+    "notice.riverAskFailed": "River 请求失败，请检查 Provider 配置、网络和模型名称。",
     "notice.actionSyncFailed": "River 行动项索引同步失败，请检查 River/Actions/open.md 路径权限。",
     "notice.taskCreateFailed": "无法创建 River 任务，请检查 River 设置和 Vault 权限。"
   },
@@ -129,7 +137,11 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "notice.workspaceOpened": "Local River workspace opened",
     "notice.vaultUnavailable": "Local River vault is unavailable",
     "notice.enterTaskTitle": "Enter a task title first",
+    "notice.enterRiverPrompt": "Enter a question for River first",
+    "notice.providerApiKeyMissing": "Configure an API key for the selected Provider first",
     "notice.taskCreated": "Created River task: {path}",
+    "notice.riverResponseAppended": "River replied: {path}",
+    "notice.riverAskFailed": "River request failed. Check Provider settings, network, and model name.",
     "notice.actionSyncFailed": "Could not sync the River action index. Check permissions for River/Actions/open.md.",
     "notice.taskCreateFailed": "Could not create River task. Check your River settings and vault permissions."
   }

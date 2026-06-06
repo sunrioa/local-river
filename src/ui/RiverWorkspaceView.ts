@@ -34,5 +34,9 @@ export class RiverWorkspaceView extends ItemView {
     newTaskButton?.addEventListener("click", () => {
       void this.plugin.createTaskFromWorkspace(this.contentEl);
     });
+    const askRiverButton = this.contentEl.querySelector<HTMLButtonElement>(".local-river-ask");
+    askRiverButton?.addEventListener("click", () => {
+      void this.plugin.askRiverFromWorkspace(this.contentEl);
+    });
   }
 }

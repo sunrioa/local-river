@@ -10,14 +10,16 @@ Local River 是一个 Obsidian 插件，用来把 AI 协作围绕“具体任务
 - 配置 OpenAI-compatible Base URL、API Key、默认模型
 - 按任务选择 Provider
 - 创建任务线程 Markdown
+- 从工作区调用 Ask River / 询问 River
+- 将 River 回复写回任务线程 `## River 回合`
 - 自动刷新全局未完成行动项索引 `River/Actions/open.md`
 
 当前 MVP 尚未完整支持：
 
-- 直接从 UI 调用 Ask River
 - 手动同步 Actions 按钮流程
 - 决策/Pattern 审批 UI
 - Embedding 检索
+- 流式输出和可视化任务列表选择
 
 ## 安装到 Obsidian
 
@@ -80,7 +82,7 @@ styles.css
 
 API Key 会保存在 Obsidian 插件数据中，不会写入 `River/` Markdown 文件。
 
-注意：当前 MVP 创建任务不会调用远程模型。只有后续 Ask River UI 完整接入后，才会使用这些远程 API 配置发起模型请求。
+注意：创建任务本身不会调用远程模型。只有点击 `询问 River / Ask River` 时，插件才会使用这些远程 API 配置发起模型请求。
 
 ## 创建任务线程
 
@@ -122,6 +124,42 @@ River/Threads/2026-06-06_shopify-river-agent-可行性.md
 ## 最终总结
 ```
 
+## 询问 River
+
+使用前先确认：
+
+1. `设置 -> Local River -> Provider 配置` 中已经填写所选 Provider 的 `API Key`。
+2. OpenAI-compatible Provider 已填写正确 `Base URL`，例如 `https://api.openai.com/v1`。
+3. `默认模型` 是该 Provider 可用的模型名。
+
+操作步骤：
+
+1. 点击左侧 Ribbon 的 Local River 图标，或在命令面板执行 `Open task workspace`。
+2. 在 `当前线程` 面板输入任务标题。
+3. 选择本次要使用的 Provider。
+4. 在大文本框输入问题，例如：
+
+```text
+查看我的全部 Obsidian，给我总结 Shopify River 的关键观点和待办。
+```
+
+5. 点击 `询问 River`。
+
+插件会执行：
+
+1. 用任务标题匹配 `River/Threads` 下最近的同名任务线程。
+2. 如果没有匹配任务线程，则自动创建一个新任务线程。
+3. 使用你的问题做 Vault 关键词检索。
+4. 把当前任务线程和检索到的片段发给所选 Provider。
+5. 将模型回复追加到任务线程的 `## River 回合`。
+6. 刷新 `River/Actions/open.md`。
+
+当前任务匹配规则：
+
+- 任务标题会被转换成 slug。
+- 插件会匹配 `River/Threads/YYYY-MM-DD_<slug>.md` 或 `River/Threads/YYYY-MM-DD_<slug>-N.md`。
+- 如果有多个匹配文件，会使用路径排序后最新的一个。
+
 ## 建议工作流
 
 1. 每个具体项目或排查目标创建一个任务线程。
@@ -140,9 +178,9 @@ River/Threads/2026-06-06_shopify-river-agent-可行性.md
 
 ## 隐私说明
 
-Local River 不会把整个 Vault 自动发送给模型 Provider。设计目标是只把当前任务线程和检索到的片段作为上下文。
+Local River 不会把整个 Vault 自动发送给模型 Provider。点击 `询问 River` 时，插件会把当前任务线程和关键词检索到的片段作为上下文发送给所选 Provider。
 
-当前 MVP 的任务创建不会调用模型 API。Provider API Key 保存在 Obsidian 插件数据里，不写入任务线程 Markdown。
+Provider API Key 保存在 Obsidian 插件数据里，不写入任务线程 Markdown。任务线程只记录 Provider id、模型名、用户问题、模型回复和经过清理的来源链接。
 
 默认检索排除路径包含常见敏感目录，例如 `Private`、`Diary`、`Finance`、`.obsidian`。更完整的敏感路径管理会在后续 UI 中增强。
 
@@ -186,4 +224,11 @@ River/Actions/open.md
 
 ### OpenAI API Key 配好了但没有模型回复
 
-这是当前 MVP 的预期边界。任务创建只写 Markdown，不调用模型。Ask River 的完整 UI 调用会在后续版本实现。
+确认你点击的是 `询问 River`，不是 `新建任务`。`新建任务` 只写 Markdown，不调用模型。
+
+如果 `询问 River` 失败，请检查：
+
+- Provider 的 `API Key` 是否填写。
+- OpenAI-compatible `Base URL` 是否包含 `/v1`。
+- 默认模型名是否是该服务商支持的模型。
+- 当前网络是否能访问该 Provider。

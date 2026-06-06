@@ -53,7 +53,7 @@ export function renderWorkspaceShell(root: HTMLElement, options: WorkspaceShellO
   actions.createEl("button", {
     text: t(language, "workspace.askRiver"),
     cls: "local-river-ask",
-    attr: { disabled: "true", title: t(language, "workspace.askRiver") }
+    attr: { title: t(language, "workspace.askRiver") }
   });
   actions.createEl("button", {
     text: t(language, "workspace.syncActions"),

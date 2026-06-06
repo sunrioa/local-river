@@ -1,14 +1,17 @@
-import { Notice, Plugin, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
+import { normalizePath, Notice, Plugin, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { PLUGIN_NAME, VIEW_TYPE_RIVER_WORKSPACE } from "./constants";
 import type { ProviderProfile, RiverSettings } from "./types";
 import { RiverSettingTab } from "./settings/RiverSettingTab";
 import { mergeSettings } from "./settings/settingsStore";
 import { RiverWorkspaceView } from "./ui/RiverWorkspaceView";
-import { findProviderProfile } from "./providers/providerRegistry";
+import { buildProvider, findProviderProfile } from "./providers/providerRegistry";
 import { TaskThreadService } from "./services/taskThreadService";
-import { ObsidianRiverVault } from "./vault/RiverVault";
+import { ObsidianRiverVault, type RiverVault } from "./vault/RiverVault";
 import { t } from "./i18n";
 import { isTaskThreadMarkdownPath, syncOpenActions } from "./services/actionSyncService";
+import { keywordSearch, type SearchableNote } from "./services/keywordRetriever";
+import { runRiver } from "./services/riverAgent";
+import { buildRiverPaths, slugifyTitle } from "./vault/riverPaths";
 
 export default class LocalRiverPlugin extends Plugin {
   declare settings: RiverSettings;
@@ -74,6 +77,63 @@ export default class LocalRiverPlugin extends Plugin {
     }
   }
 
+  async askRiverFromWorkspace(root: HTMLElement): Promise<void> {
+    if (!this.app.vault) {
+      new Notice(t(this.settings.language, "notice.vaultUnavailable"));
+      return;
+    }
+
+    const title = this.readTaskTitle(root);
+    if (!title) {
+      new Notice(t(this.settings.language, "notice.enterTaskTitle"));
+      return;
+    }
+
+    const promptInput = root.querySelector<HTMLTextAreaElement>(".local-river-prompt");
+    const prompt = promptInput?.value.trim();
+    if (!prompt) {
+      new Notice(t(this.settings.language, "notice.enterRiverPrompt"));
+      return;
+    }
+
+    const providerSelect = root.querySelector<HTMLSelectElement>(".local-river-provider-select");
+    const providerProfile = this.findWorkspaceProvider(providerSelect?.value);
+    if (providerProfile.apiKey.trim().length === 0) {
+      new Notice(t(this.settings.language, "notice.providerApiKeyMissing"));
+      return;
+    }
+
+    const askButton = root.querySelector<HTMLButtonElement>(".local-river-ask");
+    this.setAskRiverBusy(askButton, true);
+    try {
+      const riverVault = new ObsidianRiverVault(this.app.vault);
+      const service = new TaskThreadService(riverVault, this.settings.riverRoot);
+      const path = await this.resolveTaskThreadPath(riverVault, service, title, providerProfile);
+      const threadMarkdown = await riverVault.read(path);
+      const notes = await this.loadSearchableNotes(riverVault, path);
+      const sources = keywordSearch(notes, prompt, this.settings.excludedPaths, this.settings.keywordResultLimit);
+      const turn = await runRiver({
+        provider: buildProvider(providerProfile),
+        model: providerProfile.defaultModel,
+        threadMarkdown,
+        prompt,
+        timestamp: new Date().toISOString(),
+        sources
+      });
+
+      await service.appendTurn(path, turn);
+      await this.syncOpenActionsSafely();
+      if (promptInput) {
+        promptInput.value = "";
+      }
+      new Notice(t(this.settings.language, "notice.riverResponseAppended", { path }));
+    } catch {
+      new Notice(t(this.settings.language, "notice.riverAskFailed"));
+    } finally {
+      this.setAskRiverBusy(askButton, false);
+    }
+  }
+
   private findWorkspaceProvider(selectedProviderId: string | undefined): ProviderProfile {
     const selectedProvider = this.settings.providers.find((provider) => provider.id === selectedProviderId);
     if (selectedProvider) {
@@ -81,6 +141,69 @@ export default class LocalRiverPlugin extends Plugin {
     }
 
     return findProviderProfile(this.settings.providers, this.settings.defaultProviderId);
+  }
+
+  private readTaskTitle(root: HTMLElement): string | undefined {
+    const title = root.querySelector<HTMLInputElement>(".local-river-task-title")?.value.trim();
+    return title && title.length > 0 ? title : undefined;
+  }
+
+  private async resolveTaskThreadPath(
+    vault: RiverVault,
+    service: TaskThreadService,
+    title: string,
+    providerProfile: ProviderProfile
+  ): Promise<string> {
+    const existingPath = this.findTaskThreadPath(vault, title);
+    if (existingPath) {
+      return existingPath;
+    }
+
+    return service.createTask(
+      title,
+      providerProfile.id,
+      providerProfile.defaultModel,
+      new Date().toISOString().slice(0, 10),
+      this.settings.language
+    );
+  }
+
+  private findTaskThreadPath(vault: RiverVault, title: string): string | undefined {
+    const slug = slugifyTitle(title) || "untitled-task";
+    const paths = buildRiverPaths(this.settings.riverRoot);
+    const slugPattern = new RegExp(`^\\d{4}-\\d{2}-\\d{2}_${escapeRegExp(slug)}(?:-\\d+)?\\.md$`);
+    return vault
+      .listMarkdownFiles()
+      .map((file) => normalizePath(file.path))
+      .filter((path) => path.startsWith(`${paths.threads}/`) && slugPattern.test(path.split("/").pop() ?? ""))
+      .sort()
+      .at(-1);
+  }
+
+  private async loadSearchableNotes(vault: RiverVault, currentThreadPath: string): Promise<SearchableNote[]> {
+    const currentPath = normalizePath(currentThreadPath);
+    const notes: SearchableNote[] = [];
+    for (const file of vault.listMarkdownFiles()) {
+      const path = normalizePath(file.path);
+      if (path === currentPath || !path.endsWith(".md")) {
+        continue;
+      }
+      const content = await vault.read(path);
+      notes.push({
+        path,
+        title: extractMarkdownTitle(content) ?? file.basename ?? path.split("/").pop() ?? path,
+        content
+      });
+    }
+    return notes;
+  }
+
+  private setAskRiverBusy(button: HTMLButtonElement | null, busy: boolean): void {
+    if (!button) {
+      return;
+    }
+    button.disabled = busy;
+    button.textContent = busy ? t(this.settings.language, "workspace.askRiver") : t(this.settings.language, "workspace.askRiver");
   }
 
   private registerActionSyncEvents(): void {
@@ -125,4 +248,12 @@ export default class LocalRiverPlugin extends Plugin {
       new Notice(t(this.settings.language, "notice.actionSyncFailed"));
     }
   }
+}
+
+function extractMarkdownTitle(markdown: string): string | undefined {
+  return /^#\s+(.+?)\s*$/m.exec(markdown)?.[1]?.trim();
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

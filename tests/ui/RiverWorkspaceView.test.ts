@@ -5,6 +5,9 @@ import LocalRiverPlugin from "../../src/main";
 import { RiverWorkspaceView } from "../../src/ui/RiverWorkspaceView";
 import { renderWorkspaceShell } from "../../src/ui/renderers";
 import type { ProviderProfile, RiverSettings } from "../../src/types";
+import type { ProviderRequest } from "../../src/providers/types";
+
+const providerComplete = vi.hoisted(() => vi.fn());
 
 vi.mock("obsidian", async (importOriginal) => {
   const actual = await importOriginal<typeof import("obsidian")>();
@@ -14,12 +17,24 @@ vi.mock("obsidian", async (importOriginal) => {
   };
 });
 
+vi.mock("../../src/providers/providerRegistry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/providers/providerRegistry")>();
+  return {
+    ...actual,
+    buildProvider: vi.fn((profile: ProviderProfile) => ({
+      id: profile.id,
+      profile,
+      complete: providerComplete
+    }))
+  };
+});
+
 const providers: ProviderProfile[] = [
   { id: "openai", type: "openai-compatible", name: "OpenAI", apiKey: "", defaultModel: "gpt-4.1" },
   { id: "gemini", type: "gemini", name: "Gemini", apiKey: "", defaultModel: "gemini-2.0-flash" }
 ];
 
-function createWorkspaceRoot(title: string, providerId?: string): HTMLElement {
+function createWorkspaceRoot(title: string, providerId?: string, prompt?: string): HTMLElement {
   const root = document.createElement("div");
   renderWorkspaceShell(root, { language: "zh-CN", providers, defaultProviderId: "openai", riverRoot: "River" });
   const titleInput = root.querySelector<HTMLInputElement>(".local-river-task-title");
@@ -29,6 +44,10 @@ function createWorkspaceRoot(title: string, providerId?: string): HTMLElement {
   const providerSelect = root.querySelector<HTMLSelectElement>(".local-river-provider-select");
   if (providerSelect && providerId !== undefined) {
     providerSelect.value = providerId;
+  }
+  const promptInput = root.querySelector<HTMLTextAreaElement>(".local-river-prompt");
+  if (promptInput && prompt !== undefined) {
+    promptInput.value = prompt;
   }
   return root;
 }
@@ -110,6 +129,8 @@ async function flushPromises(): Promise<void> {
 
 beforeEach(() => {
   vi.mocked(Notice).mockClear();
+  providerComplete.mockReset();
+  providerComplete.mockResolvedValue({ text: "River response." });
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-06T12:00:00.000Z"));
 });
@@ -182,7 +203,7 @@ describe("renderWorkspaceShell i18n", () => {
     expect(root.querySelector(".local-river-side")?.textContent).toContain("Context");
   });
 
-  it("marks unfinished River controls as disabled", () => {
+  it("enables Ask River while keeping unfinished manual action sync disabled", () => {
     const root = document.createElement("div");
     renderWorkspaceShell(root, {
       language: "zh-CN",
@@ -191,7 +212,7 @@ describe("renderWorkspaceShell i18n", () => {
       riverRoot: "River"
     });
 
-    expect(root.querySelector<HTMLButtonElement>(".local-river-ask")?.disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>(".local-river-ask")?.disabled).toBe(false);
     expect(root.querySelector<HTMLButtonElement>(".local-river-sync-actions")?.disabled).toBe(true);
   });
 
@@ -215,7 +236,8 @@ describe("RiverWorkspaceView", () => {
   it("renders the workspace shell on open", async () => {
     const plugin = {
       settings: { language: "en", providers: [], defaultProviderId: "openai", riverRoot: "River" },
-      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined)
+      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined),
+      askRiverFromWorkspace: vi.fn().mockResolvedValue(undefined)
     };
     const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
 
@@ -229,7 +251,8 @@ describe("RiverWorkspaceView", () => {
   it("delegates new task clicks to the plugin workspace creator", async () => {
     const plugin = {
       settings: { language: "en", providers: [], defaultProviderId: "openai", riverRoot: "River" },
-      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined)
+      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined),
+      askRiverFromWorkspace: vi.fn().mockResolvedValue(undefined)
     };
     const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
 
@@ -237,6 +260,20 @@ describe("RiverWorkspaceView", () => {
     view.contentEl.querySelector<HTMLButtonElement>(".local-river-new-task")?.click();
 
     expect(plugin.createTaskFromWorkspace).toHaveBeenCalledWith(view.contentEl);
+  });
+
+  it("delegates Ask River clicks to the plugin workspace runner", async () => {
+    const plugin = {
+      settings: { language: "en", providers: [], defaultProviderId: "openai", riverRoot: "River" },
+      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined),
+      askRiverFromWorkspace: vi.fn().mockResolvedValue(undefined)
+    };
+    const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
+
+    await view.onOpen();
+    view.contentEl.querySelector<HTMLButtonElement>(".local-river-ask")?.click();
+
+    expect(plugin.askRiverFromWorkspace).toHaveBeenCalledWith(view.contentEl);
   });
 });
 
@@ -408,5 +445,99 @@ describe("LocalRiverPlugin.createTaskFromWorkspace", () => {
     const path = "River/Threads/2026-06-06_english-notice-task.md";
     expect(vault.files.get("River/Actions/open.md")).toBe("# Open Actions\n\nNo open actions.\n");
     expect(Notice).toHaveBeenLastCalledWith(`Created River task: ${path}`);
+  });
+});
+
+describe("LocalRiverPlugin.askRiverFromWorkspace", () => {
+  const configuredProviders: ProviderProfile[] = [
+    { id: "openai", type: "openai-compatible", name: "OpenAI", apiKey: "test-key", defaultModel: "gpt-4.1" },
+    { id: "gemini", type: "gemini", name: "Gemini", apiKey: "gemini-key", defaultModel: "gemini-2.0-flash" }
+  ];
+
+  it("shows a bounded notice when the prompt is empty", async () => {
+    const vault = createMemoryVault();
+    const plugin = createPluginWithVault(vault, { providers: configuredProviders });
+    const root = createWorkspaceRoot("Task", "openai", "   ");
+
+    await plugin.askRiverFromWorkspace(root);
+
+    expect(providerComplete).not.toHaveBeenCalled();
+    expect(Notice).toHaveBeenLastCalledWith("请先输入要询问 River 的问题");
+  });
+
+  it("shows a bounded notice when the selected provider has no API key", async () => {
+    const vault = createMemoryVault();
+    const plugin = createPluginWithVault(vault);
+    const root = createWorkspaceRoot("Task", "openai", "继续排查");
+
+    await plugin.askRiverFromWorkspace(root);
+
+    expect(providerComplete).not.toHaveBeenCalled();
+    expect(Notice).toHaveBeenLastCalledWith("请先配置所选 Provider 的 API Key");
+  });
+
+  it("asks River against an existing task thread, retrieved Vault sources, and appends the response", async () => {
+    let capturedRequest: ProviderRequest | undefined;
+    providerComplete.mockImplementationOnce(async (request: ProviderRequest) => {
+      capturedRequest = request;
+      return { text: "总结：Shopify River 适合沉淀公开排查线程。" };
+    });
+    const vault = createMemoryVault();
+    vault.files.set(
+      "River/Threads/2026-06-06_shopify-river-agent-可行性.md",
+      "# shopify-river-agent-可行性\n\n## 当前目标\n\n评估 River Agent。\n\n## River 回合\n\n## 行动项\n\n- [ ] 跟进 Provider 配置\n"
+    );
+    vault.files.set("LLMWiki/Douyin/2026/shopify.md", "# Shopify River\n\nRiver 要围绕公开频道和任务沉淀。");
+    const plugin = createPluginWithVault(vault, { providers: configuredProviders, keywordResultLimit: 4 });
+    const root = createWorkspaceRoot("shopify-river-agent-可行性", "openai", "查看我的全部 Obsidian，给我总结 Shopify River");
+
+    await plugin.askRiverFromWorkspace(root);
+
+    const thread = vault.files.get("River/Threads/2026-06-06_shopify-river-agent-可行性.md") ?? "";
+    expect(capturedRequest?.model).toBe("gpt-4.1");
+    expect(capturedRequest?.sources.map((source) => source.path)).toEqual(["LLMWiki/Douyin/2026/shopify.md"]);
+    expect(thread).toContain("## River 回合\n\n### 2026-06-06T12:00:00.000Z");
+    expect(thread).toContain("- 提供商: openai");
+    expect(thread).toContain("> 查看我的全部 Obsidian，给我总结 Shopify River");
+    expect(thread).toContain("> 总结：Shopify River 适合沉淀公开排查线程。");
+    expect(thread).toContain("[[LLMWiki/Douyin/2026/shopify.md|Shopify River]]");
+    expect(vault.files.get("River/Actions/open.md")).toContain("- [ ] 跟进 Provider 配置");
+    expect(Notice).toHaveBeenLastCalledWith("River 已回复：River/Threads/2026-06-06_shopify-river-agent-可行性.md");
+  });
+
+  it("creates a task thread before asking River when no matching thread exists", async () => {
+    providerComplete.mockResolvedValueOnce({ text: "新任务已建立上下文。" });
+    const vault = createMemoryVault();
+    const plugin = createPluginWithVault(vault, { providers: configuredProviders });
+    const root = createWorkspaceRoot("New Ask Task", "openai", "先建立任务再回答");
+
+    await plugin.askRiverFromWorkspace(root);
+
+    const path = "River/Threads/2026-06-06_new-ask-task.md";
+    const thread = vault.files.get(path) ?? "";
+    expect(thread).toContain("# New Ask Task");
+    expect(thread).toContain("## River 回合\n\n### 2026-06-06T12:00:00.000Z");
+    expect(thread).toContain("> 新任务已建立上下文。");
+    expect(vault.files.get("River/Actions/open.md")).toBe("# 未完成行动项\n\n没有未完成行动项。\n");
+    expect(Notice).toHaveBeenLastCalledWith(`River 已回复：${path}`);
+  });
+
+  it("preserves an existing English task thread language when appending a River turn", async () => {
+    providerComplete.mockResolvedValueOnce({ text: "Keep the English thread format." });
+    const vault = createMemoryVault();
+    vault.files.set(
+      "River/Threads/2026-06-06_english-task.md",
+      "# English Task\n\n## Current Goal\n\nContinue.\n\n## River Turns\n\n## Actions\n"
+    );
+    const plugin = createPluginWithVault(vault, { language: "zh-CN", providers: configuredProviders });
+    const root = createWorkspaceRoot("English Task", "openai", "Continue in English thread");
+
+    await plugin.askRiverFromWorkspace(root);
+
+    const thread = vault.files.get("River/Threads/2026-06-06_english-task.md") ?? "";
+    expect(thread).toContain("- Provider: openai");
+    expect(thread).toContain("#### Prompt");
+    expect(thread).toContain("> Keep the English thread format.");
+    expect(thread).not.toContain("- 提供商: openai");
   });
 });
