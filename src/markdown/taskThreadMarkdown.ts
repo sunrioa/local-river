@@ -1,4 +1,5 @@
 import type { RiverTurn, TaskThreadMeta } from "../types";
+import { sanitizeRiverSources } from "../services/contextBuilder";
 
 const SECTIONS = [
   "Current Goal",
@@ -24,7 +25,7 @@ export function createTaskThreadMarkdown(meta: TaskThreadMeta): string {
 }
 
 export function appendRiverTurn(markdown: string, turn: RiverTurn): string {
-  const sources = turn.sources
+  const sources = sanitizeRiverSources(turn.sources)
     .map((source) => `- [[${source.path}|${source.title}]] (score: ${source.score}) - ${source.excerpt}`)
     .join("\n");
   const block = `\n### ${turn.timestamp}\n\n- Provider: ${turn.providerId}\n- Model: ${turn.model}\n\n#### Prompt\n\n${quoteMarkdownBlock(turn.prompt)}\n\n#### Sources\n\n${sources || "- No sources used"}\n\n#### Response\n\n${quoteMarkdownBlock(turn.response)}\n`;

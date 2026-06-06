@@ -6,6 +6,11 @@ const DEFAULT_MAX_EXCERPT_LENGTH = 1200;
 const DEFAULT_MAX_THREAD_LENGTH = 20000;
 const MAX_METADATA_LENGTH = 300;
 
+export interface SanitizeRiverSourcesOptions {
+  maxSources?: number;
+  maxExcerptLength?: number;
+}
+
 export interface BuildRiverMessagesInput {
   threadMarkdown: string;
   prompt: string;
@@ -36,6 +41,18 @@ export function buildRiverMessages(input: BuildRiverMessagesInput): ProviderMess
   ];
 }
 
+export function sanitizeRiverSources(sources: ContextSource[], options: SanitizeRiverSourcesOptions = {}): ContextSource[] {
+  const maxSources = normalizeLimit(options.maxSources, DEFAULT_MAX_SOURCES);
+  const maxExcerptLength = normalizeLimit(options.maxExcerptLength, DEFAULT_MAX_EXCERPT_LENGTH);
+
+  return sources.slice(0, maxSources).map((source) => ({
+    path: sanitizeMetadata(source.path),
+    title: sanitizeMetadata(source.title),
+    score: source.score,
+    excerpt: sanitizePersistedExcerpt(source.excerpt, maxExcerptLength)
+  }));
+}
+
 function formatSources(sources: ContextSource[], maxExcerptLength: number, truncatedSourceCount: number): string {
   const sourceText =
     sources.length === 0
@@ -59,6 +76,10 @@ function sanitizeMetadata(value: string): string {
 
 function sanitizeTextBlock(value: string): string {
   return value.normalize("NFC").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ");
+}
+
+function sanitizePersistedExcerpt(value: string, maxLength: number): string {
+  return truncateText(sanitizeTextBlock(value).replace(/\s+/g, " ").trim(), maxLength);
 }
 
 function truncateText(value: string, maxLength: number): string {
