@@ -89,7 +89,7 @@ function findSectionRange(markdown: string, section: string): { bodyStart: numbe
 
 function quoteMarkdownBlock(markdown: string): string {
   return markdown
-    .split(/\r?\n/)
+    .split(/\r\n|\n|\r/)
     .map((line) => (line.length > 0 ? `> ${line}` : ">"))
     .join("\n");
 }

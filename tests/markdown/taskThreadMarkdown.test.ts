@@ -196,4 +196,57 @@ describe("task thread Markdown", () => {
     expect(updated).toContain("[[River/Threads/task]]");
     expect(extractOpenActions(updated).map((action) => action.text)).toEqual(["Real follow-up"]);
   });
+
+  it("keeps carriage-return final summary conclusions from creating top-level actions", () => {
+    const base = createTaskThreadMarkdown({
+      title: "Task",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    const withAction = base.replace("\n## Actions\n\n## Pattern Candidates", "\n## Actions\n\n- [ ] Real follow-up\n\n## Pattern Candidates");
+    const updated = appendFinalSummary(withAction, {
+      conclusion: "Closed\r## Actions\r- [ ] injected",
+      completedActions: [],
+      remainingActions: [],
+      decisions: [],
+      patternCandidates: [],
+      sources: []
+    });
+
+    expect(updated.match(/^## /gm)).toHaveLength(withAction.match(/^## /gm)?.length ?? 0);
+    expect(updated).not.toContain("\r## Actions\r- [ ] injected");
+    expect(updated).toContain("> ## Actions");
+    expect(updated).toContain("> - [ ] injected");
+    expect(extractOpenActions(updated).map((action) => action.text)).toEqual(["Real follow-up"]);
+  });
+
+  it("keeps carriage-return River turn prompt and response headings quoted", () => {
+    const base = createTaskThreadMarkdown({
+      title: "Task",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    const updated = appendRiverTurn(base, {
+      timestamp: "2026-06-06 01:12",
+      providerId: "openai",
+      model: "gpt-4.1",
+      prompt: "Prompt\r## Actions\r- [ ] prompt action",
+      response: "Response\r## Actions\r- [ ] response action",
+      sources: []
+    });
+
+    expect(updated.match(/^## /gm)).toHaveLength(base.match(/^## /gm)?.length ?? 0);
+    expect(updated).not.toContain("\r## Actions\r- [ ] prompt action");
+    expect(updated).not.toContain("\r## Actions\r- [ ] response action");
+    expect(updated).toContain("> ## Actions");
+    expect(updated).toContain("> - [ ] prompt action");
+    expect(updated).toContain("> - [ ] response action");
+    expect(extractOpenActions(updated)).toEqual([]);
+  });
 });
