@@ -6,6 +6,7 @@ import type { RiverVault } from "../../src/vault/RiverVault";
 class MemoryVault implements RiverVault {
   files = new Map<string, string>();
   folders: string[] = [];
+  createCollisions = new Set<string>();
 
   async ensureFolder(path: string): Promise<void> {
     this.folders.push(path);
@@ -16,6 +17,13 @@ class MemoryVault implements RiverVault {
   }
 
   async write(path: string, content: string): Promise<void> {
+    throw new Error(`write should not be used for task creation: ${path} ${content.length}`);
+  }
+
+  async create(path: string, content: string): Promise<void> {
+    if (this.createCollisions.delete(path) || this.files.has(path)) {
+      throw new Error(`File already exists: ${path}`);
+    }
     this.files.set(path, content);
   }
 
@@ -80,6 +88,30 @@ describe("TaskThreadService", () => {
     expect(secondPath).toBe("River/Threads/2026-06-06_task-2.md");
     expect(thirdPath).toBe("River/Threads/2026-06-06_task-3.md");
     expect(vault.files.size).toBe(3);
+  });
+
+  it("preserves the original task content when creating a duplicate", async () => {
+    const vault = new MemoryVault();
+    const service = new TaskThreadService(vault, "River");
+
+    const firstPath = await service.createTask("Task", "openai", "gpt-4.1", "2026-06-06");
+    const firstContent = vault.files.get(firstPath);
+    await service.createTask("Task", "anthropic", "claude-3-7-sonnet-latest", "2026-06-06");
+
+    expect(vault.files.get(firstPath)).toBe(firstContent);
+    expect(vault.files.get("River/Threads/2026-06-06_task-2.md")).toContain("provider: anthropic");
+  });
+
+  it("retries the next suffix when create-only detects a collision", async () => {
+    const vault = new MemoryVault();
+    vault.createCollisions.add("River/Threads/2026-06-06_task.md");
+    const service = new TaskThreadService(vault, "River");
+
+    const path = await service.createTask("Task", "openai", "gpt-4.1", "2026-06-06");
+
+    expect(path).toBe("River/Threads/2026-06-06_task-2.md");
+    expect(vault.files.has("River/Threads/2026-06-06_task.md")).toBe(false);
+    expect(vault.files.get(path)).toContain("# Task");
   });
 
   it("rejects dates that are not YYYY-MM-DD", async () => {

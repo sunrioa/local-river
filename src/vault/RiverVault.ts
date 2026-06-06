@@ -5,6 +5,7 @@ export interface RiverVault {
   ensureFolder(path: string): Promise<void>;
   read(path: string): Promise<string>;
   write(path: string, content: string): Promise<void>;
+  create(path: string, content: string): Promise<void>;
   process(path: string, update: (content: string) => string): Promise<void>;
   exists(path: string): boolean;
   listMarkdownFiles(): TFile[];
@@ -39,6 +40,18 @@ export class ObsidianRiverVault implements RiverVault {
       }
       await this.vault.process(existing, () => content);
       return;
+    }
+    await this.vault.create(normalized, content);
+  }
+
+  async create(path: string, content: string): Promise<void> {
+    const normalized = normalizePath(path);
+    const existing = this.vault.getAbstractFileByPath(normalized);
+    if (existing) {
+      if (this.isFile(existing)) {
+        throw new Error(`Cannot create file because a file already exists at: ${normalized}`);
+      }
+      throw new Error(`Cannot create file because a folder exists at: ${normalized}`);
     }
     await this.vault.create(normalized, content);
   }

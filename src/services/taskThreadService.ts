@@ -19,7 +19,6 @@ export class TaskThreadService {
     await this.vault.ensureFolder(paths.threads);
 
     const slug = slugifyTitle(title) || "untitled-task";
-    const path = this.nextAvailableThreadPath(paths.threads, date, slug);
     const markdown = createTaskThreadMarkdown({
       title,
       status: "active",
@@ -28,8 +27,7 @@ export class TaskThreadService {
       created: date,
       updated: date
     });
-    await this.vault.write(path, markdown);
-    return path;
+    return this.createAtAvailableThreadPath(paths.threads, date, slug, markdown);
   }
 
   async appendTurn(path: string, turn: RiverTurn): Promise<void> {
@@ -43,17 +41,39 @@ export class TaskThreadService {
     }
   }
 
-  private nextAvailableThreadPath(threadsPath: string, date: string, slug: string): string {
-    const firstPath = `${threadsPath}/${date}_${slug}.md`;
-    if (!this.vault.exists(firstPath)) {
+  private async createAtAvailableThreadPath(threadsPath: string, date: string, slug: string, markdown: string): Promise<string> {
+    const firstPath = this.threadPath(threadsPath, date, slug);
+    if (await this.tryCreate(firstPath, markdown)) {
       return firstPath;
     }
-
     for (let suffix = 2; ; suffix += 1) {
-      const path = `${threadsPath}/${date}_${slug}-${suffix}.md`;
-      if (!this.vault.exists(path)) {
+      const path = this.threadPath(threadsPath, date, `${slug}-${suffix}`);
+      if (await this.tryCreate(path, markdown)) {
         return path;
       }
     }
+  }
+
+  private async tryCreate(path: string, markdown: string): Promise<boolean> {
+    if (this.vault.exists(path)) {
+      return false;
+    }
+    try {
+      await this.vault.create(path, markdown);
+      return true;
+    } catch (error) {
+      if (this.isPathCollision(error)) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  private threadPath(threadsPath: string, date: string, slug: string): string {
+    return `${threadsPath}/${date}_${slug}.md`;
+  }
+
+  private isPathCollision(error: unknown): boolean {
+    return error instanceof Error && /already exists|exists at/i.test(error.message);
   }
 }

@@ -42,4 +42,25 @@ describe("ObsidianRiverVault", () => {
     );
     expect(vault.process).not.toHaveBeenCalled();
   });
+
+  it("creates a file without overwriting an existing path", async () => {
+    const vault = createVault(null);
+    const riverVault = new ObsidianRiverVault(vault);
+
+    await riverVault.create("River/Threads/task.md", "content");
+
+    expect(vault.create).toHaveBeenCalledWith("River/Threads/task.md", "content");
+    expect(vault.process).not.toHaveBeenCalled();
+  });
+
+  it("throws when create-only targets an existing file", async () => {
+    const vault = createVault(createFile("River/Threads/task.md"));
+    const riverVault = new ObsidianRiverVault(vault);
+
+    await expect(riverVault.create("River/Threads/task.md", "content")).rejects.toThrow(
+      "Cannot create file because a file already exists at: River/Threads/task.md"
+    );
+    expect(vault.create).not.toHaveBeenCalled();
+    expect(vault.process).not.toHaveBeenCalled();
+  });
 });
