@@ -3,6 +3,9 @@ import { sanitizeRiverSources } from "../services/contextBuilder";
 import type { RiverLanguage, RiverTurn, TaskThreadMeta } from "../types";
 
 const ACTION_SECTION_NAMES = ["Actions", "行动项"];
+const RIVER_TURNS_SECTION_NAMES = ["River Turns", "River 回合"];
+const FINAL_SUMMARY_SECTION_NAMES = ["Final Summary", "最终总结"];
+const PATTERN_CANDIDATES_SECTION_NAMES = ["Pattern Candidates", "Pattern 候选"];
 
 export interface OpenAction {
   text: string;
@@ -28,7 +31,7 @@ export function appendRiverTurn(markdown: string, turn: RiverTurn): string {
     .map((source) => `- [[${source.path}|${source.title}]] (score: ${source.score}) - ${source.excerpt}`)
     .join("\n");
   const block = `\n### ${turn.timestamp}\n\n- Provider: ${turn.providerId}\n- Model: ${turn.model}\n\n#### Prompt\n\n${quoteMarkdownBlock(turn.prompt)}\n\n#### Sources\n\n${sources || "- No sources used"}\n\n#### Response\n\n${quoteMarkdownBlock(turn.response)}\n`;
-  return insertIntoSection(markdown, "River Turns", block);
+  return insertIntoSection(markdown, getExistingSectionName(markdown, RIVER_TURNS_SECTION_NAMES), block);
 }
 
 export function extractOpenActions(markdown: string): OpenAction[] {
@@ -42,11 +45,11 @@ export function extractOpenActions(markdown: string): OpenAction[] {
 
 export function appendFinalSummary(markdown: string, summary: FinalSummaryInput): string {
   const block = `\n${quoteMarkdownBlock(summary.conclusion)}\n\n### Completed actions\n\n${toList(summary.completedActions)}\n\n### Remaining actions\n\n${toList(summary.remainingActions)}\n\n### Decision summary\n\n${toList(summary.decisions)}\n\n### Sources\n\n${toList(summary.sources)}\n`;
-  const withSummary = insertIntoSection(markdown, "Final Summary", block);
+  const withSummary = insertIntoSection(markdown, getExistingSectionName(markdown, FINAL_SUMMARY_SECTION_NAMES), block);
   const candidates = summary.patternCandidates
     .map((candidate) => `\n### ${toSafeHeadingLine(candidate)}\n\n- status: candidate\n- source: current task thread\n`)
     .join("\n");
-  return insertIntoSection(withSummary, "Pattern Candidates", candidates);
+  return insertIntoSection(withSummary, getExistingSectionName(withSummary, PATTERN_CANDIDATES_SECTION_NAMES), candidates);
 }
 
 export function insertIntoSection(markdown: string, section: string, block: string): string {
@@ -61,6 +64,10 @@ export function insertIntoSection(markdown: string, section: string, block: stri
 function getSectionBody(markdown: string, section: string): string {
   const range = findSectionRange(markdown, section);
   return range ? markdown.slice(range.bodyStart, range.bodyEnd) : "";
+}
+
+function getExistingSectionName(markdown: string, sections: string[]): string {
+  return sections.find((section) => findSectionRange(markdown, section)) ?? sections[0];
 }
 
 function findSectionRange(markdown: string, section: string): { bodyStart: number; bodyEnd: number } | undefined {

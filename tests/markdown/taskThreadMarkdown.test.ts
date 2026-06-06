@@ -58,6 +58,32 @@ describe("task thread Markdown", () => {
     expect(updated).toContain("Check the release note.");
   });
 
+  it("appends a River turn under an existing Chinese River turns section", () => {
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "zh-CN"
+    );
+    const updated = appendRiverTurn(base, {
+      timestamp: "2026-06-06 01:12",
+      providerId: "openai",
+      model: "gpt-4.1",
+      prompt: "Next?",
+      response: "Continue.",
+      sources: []
+    });
+
+    expect(updated).toContain("## River 回合\n\n### 2026-06-06 01:12");
+    expect(updated).not.toContain("## River Turns");
+    expect(updated.match(/^## /gm)).toHaveLength(base.match(/^## /gm)?.length ?? 0);
+  });
+
   it("extracts open action checkbox lines", () => {
     const actions = extractOpenActions("## Actions\n\n- [ ] First action\n- [x] Done action\n- [ ] Second action\n");
     expect(actions.map((action) => action.text)).toEqual(["First action", "Second action"]);
@@ -166,6 +192,34 @@ describe("task thread Markdown", () => {
     expect(updated).toContain("Markdown-first is accepted.");
     expect(updated).toContain("- status: candidate");
     expect(updated).toContain("Thread-first local agent");
+  });
+
+  it("appends final summary and pattern candidates under existing Chinese sections", () => {
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "zh-CN"
+    );
+    const updated = appendFinalSummary(base, {
+      conclusion: "Markdown-first is accepted.",
+      completedActions: ["Create markdown helpers"],
+      remainingActions: ["Wire close task command"],
+      decisions: ["Keep thread files markdown-first"],
+      patternCandidates: ["Thread-first local agent"],
+      sources: ["[[River/Threads/task]]"]
+    });
+
+    expect(updated).toContain("## 最终总结\n\n> Markdown-first is accepted.");
+    expect(updated).toContain("## Pattern 候选\n\n### Thread-first local agent");
+    expect(updated).not.toContain("## Final Summary");
+    expect(updated).not.toContain("## Pattern Candidates");
+    expect(updated.match(/^## /gm)).toHaveLength(base.match(/^## /gm)?.length ?? 0);
   });
 
   it("keeps multiline pattern candidates from creating top-level sections", () => {
