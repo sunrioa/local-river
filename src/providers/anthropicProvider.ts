@@ -1,0 +1,30 @@
+import type { ProviderProfile } from "../types";
+import { postJson } from "./http";
+import type { ModelProvider, ProviderRequest, ProviderResponse } from "./types";
+
+interface AnthropicResponse {
+  content?: Array<{ type: string; text?: string }>;
+}
+
+export class AnthropicProvider implements ModelProvider {
+  id: string;
+
+  constructor(public profile: ProviderProfile) {
+    this.id = profile.id;
+  }
+
+  async complete(request: ProviderRequest): Promise<ProviderResponse> {
+    const system = request.messages.find((message) => message.role === "system")?.content ?? "";
+    const messages = request.messages.filter((message) => message.role !== "system");
+    const result = await postJson<AnthropicResponse>(
+      "https://api.anthropic.com/v1/messages",
+      {
+        "x-api-key": this.profile.apiKey,
+        "anthropic-version": "2023-06-01"
+      },
+      { model: request.model, max_tokens: 4000, system, messages }
+    );
+
+    return { text: result.content?.map((item) => item.text ?? "").join("") ?? "" };
+  }
+}
