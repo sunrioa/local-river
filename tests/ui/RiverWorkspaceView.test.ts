@@ -100,16 +100,16 @@ describe("renderWorkspaceShell", () => {
     renderWorkspaceShell(root);
 
     expect(root.classList.contains("local-river-workspace")).toBe(true);
-    expect(root.querySelector(".local-river-task-list")?.textContent).toContain("Tasks");
-    expect(root.querySelector(".local-river-thread")?.textContent).toContain("Current thread");
-    expect(root.querySelector(".local-river-side")?.textContent).toContain("Context");
+    expect(root.querySelector(".local-river-task-list")?.textContent).toContain("任务");
+    expect(root.querySelector(".local-river-thread")?.textContent).toContain("当前线程");
+    expect(root.querySelector(".local-river-side")?.textContent).toContain("上下文");
   });
 
   it("gives the prompt textarea an accessible name", () => {
     const root = document.createElement("div");
     renderWorkspaceShell(root);
 
-    expect(root.querySelector(".local-river-prompt")?.getAttribute("aria-label")).toBe("Ask River about this task");
+    expect(root.querySelector(".local-river-prompt")?.getAttribute("aria-label")).toBe("围绕当前任务继续排查...");
   });
 
   it("renders controls for provider selection and action sync", () => {
@@ -253,9 +253,11 @@ describe("LocalRiverPlugin.createTaskFromWorkspace", () => {
     const path = "River/Threads/2026-06-06_review-river-workspace.md";
     expect(vault.folders.has("River")).toBe(true);
     expect(vault.folders.has("River/Threads")).toBe(true);
+    expect(vault.folders.has("River/Actions")).toBe(true);
     expect(vault.files.get(path)).toContain("# Review river workspace");
     expect(vault.files.get(path)).toContain("provider: gemini");
     expect(vault.files.get(path)).toContain("model: gemini-2.0-flash");
+    expect(vault.files.get("River/Actions/open.md")).toBe("# 未完成行动项\n\n没有未完成行动项。\n");
     expect(Notice).toHaveBeenLastCalledWith(`已创建 River 任务：${path}`);
   });
 
@@ -341,6 +343,7 @@ describe("LocalRiverPlugin.createTaskFromWorkspace", () => {
     await plugin.createTaskFromWorkspace(root);
 
     const path = "River/Threads/2026-06-06_english-notice-task.md";
+    expect(vault.files.get("River/Actions/open.md")).toBe("# Open Actions\n\nNo open actions.\n");
     expect(Notice).toHaveBeenLastCalledWith(`Created River task: ${path}`);
   });
 });

@@ -1,4 +1,4 @@
-import { Notice, Plugin, type WorkspaceLeaf } from "obsidian";
+import { Notice, Plugin, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { PLUGIN_NAME, VIEW_TYPE_RIVER_WORKSPACE } from "./constants";
 import type { ProviderProfile, RiverSettings } from "./types";
 import { RiverSettingTab } from "./settings/RiverSettingTab";
@@ -8,6 +8,7 @@ import { findProviderProfile } from "./providers/providerRegistry";
 import { TaskThreadService } from "./services/taskThreadService";
 import { ObsidianRiverVault } from "./vault/RiverVault";
 import { t } from "./i18n";
+import { isTaskThreadMarkdownPath, syncOpenActions } from "./services/actionSyncService";
 
 export default class LocalRiverPlugin extends Plugin {
   declare settings: RiverSettings;
@@ -26,6 +27,7 @@ export default class LocalRiverPlugin extends Plugin {
         void this.activateView();
       }
     });
+    this.registerActionSyncEvents();
   }
 
   async activateView(): Promise<void> {
@@ -60,9 +62,11 @@ export default class LocalRiverPlugin extends Plugin {
     try {
       const providerSelect = root.querySelector<HTMLSelectElement>(".local-river-provider-select");
       const provider = this.findWorkspaceProvider(providerSelect?.value);
-      const service = new TaskThreadService(new ObsidianRiverVault(this.app.vault), this.settings.riverRoot);
+      const riverVault = new ObsidianRiverVault(this.app.vault);
+      const service = new TaskThreadService(riverVault, this.settings.riverRoot);
       const date = new Date().toISOString().slice(0, 10);
       const path = await service.createTask(title, provider.id, provider.defaultModel, date, this.settings.language);
+      await this.syncOpenActionsSafely();
       new Notice(t(this.settings.language, "notice.taskCreated", { path }));
     } catch {
       new Notice(t(this.settings.language, "notice.taskCreateFailed"));
@@ -76,5 +80,40 @@ export default class LocalRiverPlugin extends Plugin {
     }
 
     return findProviderProfile(this.settings.providers, this.settings.defaultProviderId);
+  }
+
+  private registerActionSyncEvents(): void {
+    const vault = this.app.vault;
+    this.registerEvent(
+      vault.on("create", (file: TAbstractFile) => {
+        this.syncActionsIfTaskThreadChanged(file);
+      })
+    );
+    this.registerEvent(
+      vault.on("modify", (file: TAbstractFile) => {
+        this.syncActionsIfTaskThreadChanged(file);
+      })
+    );
+    this.registerEvent(
+      vault.on("delete", (file: TAbstractFile) => {
+        this.syncActionsIfTaskThreadChanged(file);
+      })
+    );
+  }
+
+  private syncActionsIfTaskThreadChanged(file: TAbstractFile): void {
+    if (!isTaskThreadMarkdownPath(file.path, this.settings.riverRoot)) {
+      return;
+    }
+
+    void this.syncOpenActionsSafely();
+  }
+
+  private async syncOpenActionsSafely(): Promise<void> {
+    try {
+      await syncOpenActions(new ObsidianRiverVault(this.app.vault), this.settings.riverRoot, this.settings.language);
+    } catch {
+      new Notice(t(this.settings.language, "notice.actionSyncFailed"));
+    }
   }
 }

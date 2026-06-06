@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { appendFinalSummary, appendRiverTurn, createTaskThreadMarkdown, extractOpenActions } from "../../src/markdown/taskThreadMarkdown";
 
 describe("task thread Markdown", () => {
-  it("creates a task thread with frontmatter and required sections", () => {
+  it("creates a Chinese task thread by default with frontmatter and required sections", () => {
     const markdown = createTaskThreadMarkdown({
       title: "Investigate API latency",
       status: "active",
@@ -13,8 +13,8 @@ describe("task thread Markdown", () => {
     });
     expect(markdown).toContain("type: task-thread");
     expect(markdown).toContain("# Investigate API latency");
-    expect(markdown).toContain("## Current Goal");
-    expect(markdown).toContain("## Actions");
+    expect(markdown).toContain("## 当前目标");
+    expect(markdown).toContain("## 行动项");
   });
 
   it("creates Chinese task thread sections when requested", () => {
@@ -36,14 +36,17 @@ describe("task thread Markdown", () => {
   });
 
   it("appends a River turn with provider, model, sources, prompt, and response", () => {
-    const base = createTaskThreadMarkdown({
-      title: "Task",
-      status: "active",
-      providerId: "openai",
-      model: "gpt-4.1",
-      created: "2026-06-06",
-      updated: "2026-06-06"
-    });
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
     const updated = appendRiverTurn(base, {
       timestamp: "2026-06-06 01:12",
       providerId: "openai",
@@ -80,7 +83,11 @@ describe("task thread Markdown", () => {
     });
 
     expect(updated).toContain("## River 回合\n\n### 2026-06-06 01:12");
+    expect(updated).toContain("- 提供商: openai");
+    expect(updated).toContain("#### 提示词");
+    expect(updated).toContain("- 未使用来源");
     expect(updated).not.toContain("## River Turns");
+    expect(updated).not.toContain("- Provider: openai");
     expect(updated.match(/^## /gm)).toHaveLength(base.match(/^## /gm)?.length ?? 0);
   });
 
@@ -114,14 +121,17 @@ describe("task thread Markdown", () => {
   });
 
   it("keeps response headings from corrupting Actions extraction", () => {
-    const base = createTaskThreadMarkdown({
-      title: "Task",
-      status: "active",
-      providerId: "openai",
-      model: "gpt-4.1",
-      created: "2026-06-06",
-      updated: "2026-06-06"
-    });
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
     const updated = appendRiverTurn(base, {
       timestamp: "2026-06-06 01:12",
       providerId: "openai",
@@ -137,14 +147,17 @@ describe("task thread Markdown", () => {
   });
 
   it("keeps malicious source markdown from corrupting the task thread or open actions", () => {
-    const base = createTaskThreadMarkdown({
-      title: "Task",
-      status: "active",
-      providerId: "openai",
-      model: "gpt-4.1",
-      created: "2026-06-06",
-      updated: "2026-06-06"
-    });
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
     const updated = appendRiverTurn(base, {
       timestamp: "2026-06-06 01:12",
       providerId: "openai",
@@ -172,14 +185,17 @@ describe("task thread Markdown", () => {
   });
 
   it("appends final summary and pattern candidates", () => {
-    const base = createTaskThreadMarkdown({
-      title: "Task",
-      status: "active",
-      providerId: "openai",
-      model: "gpt-4.1",
-      created: "2026-06-06",
-      updated: "2026-06-06"
-    });
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
     const updated = appendFinalSummary(base, {
       conclusion: "Markdown-first is accepted.",
       completedActions: ["Create markdown helpers"],
@@ -216,21 +232,29 @@ describe("task thread Markdown", () => {
     });
 
     expect(updated).toContain("## 最终总结\n\n> Markdown-first is accepted.");
+    expect(updated).toContain("### 已完成行动项");
+    expect(updated).toContain("### 剩余行动项");
     expect(updated).toContain("## Pattern 候选\n\n### Thread-first local agent");
+    expect(updated).toContain("- 状态: candidate");
+    expect(updated).toContain("- 来源: 当前任务线程");
     expect(updated).not.toContain("## Final Summary");
     expect(updated).not.toContain("## Pattern Candidates");
+    expect(updated).not.toContain("### Completed actions");
     expect(updated.match(/^## /gm)).toHaveLength(base.match(/^## /gm)?.length ?? 0);
   });
 
   it("keeps multiline pattern candidates from creating top-level sections", () => {
-    const base = createTaskThreadMarkdown({
-      title: "Task",
-      status: "active",
-      providerId: "openai",
-      model: "gpt-4.1",
-      created: "2026-06-06",
-      updated: "2026-06-06"
-    });
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
     const updated = appendFinalSummary(base, {
       conclusion: "Closed cleanly.",
       completedActions: [],
@@ -247,14 +271,17 @@ describe("task thread Markdown", () => {
   });
 
   it("keeps multiline final summary fields inside their intended markdown blocks", () => {
-    const base = createTaskThreadMarkdown({
-      title: "Task",
-      status: "active",
-      providerId: "openai",
-      model: "gpt-4.1",
-      created: "2026-06-06",
-      updated: "2026-06-06"
-    });
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
     const withAction = base.replace("\n## Actions\n\n## Pattern Candidates", "\n## Actions\n\n- [ ] Real follow-up\n\n## Pattern Candidates");
     const updated = appendFinalSummary(withAction, {
       conclusion: "Final conclusion\n## Actions\n- [ ] conclusion action",
@@ -275,14 +302,17 @@ describe("task thread Markdown", () => {
   });
 
   it("keeps carriage-return final summary conclusions from creating top-level actions", () => {
-    const base = createTaskThreadMarkdown({
-      title: "Task",
-      status: "active",
-      providerId: "openai",
-      model: "gpt-4.1",
-      created: "2026-06-06",
-      updated: "2026-06-06"
-    });
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
     const withAction = base.replace("\n## Actions\n\n## Pattern Candidates", "\n## Actions\n\n- [ ] Real follow-up\n\n## Pattern Candidates");
     const updated = appendFinalSummary(withAction, {
       conclusion: "Closed\r## Actions\r- [ ] injected",

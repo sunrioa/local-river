@@ -10,11 +10,12 @@ Local River 是一个 Obsidian 插件，用来把 AI 协作围绕“具体任务
 - 配置 OpenAI-compatible Base URL、API Key、默认模型
 - 按任务选择 Provider
 - 创建任务线程 Markdown
+- 自动刷新全局未完成行动项索引 `River/Actions/open.md`
 
 当前 MVP 尚未完整支持：
 
 - 直接从 UI 调用 Ask River
-- 完整同步 Actions 按钮流程
+- 手动同步 Actions 按钮流程
 - 决策/Pattern 审批 UI
 - Embedding 检索
 
@@ -62,6 +63,7 @@ styles.css
 - Local River 工作区
 - Notice 提示
 - 新建任务线程的 Markdown 区块标题
+- 全局行动项索引 `River/Actions/open.md`
 
 已有任务文件不会自动迁移标题语言。
 
@@ -91,6 +93,12 @@ API Key 会保存在 Obsidian 插件数据中，不会写入 `River/` Markdown �
 
 ```text
 River/Threads/<date>_<slug>.md
+```
+
+同时会刷新：
+
+```text
+River/Actions/open.md
 ```
 
 例如：
@@ -128,6 +136,8 @@ River/Threads/2026-06-06_shopify-river-agent-可行性.md
 - [ ] 验证开发 Vault 中的任务创建
 ```
 
+当 `River/Threads` 下的任务线程被创建、修改或删除时，插件会自动重建 `River/Actions/open.md`，把所有未完成的 `- [ ]` 行聚合到一个全局文件里。已勾选的 `- [x]` 不会进入 `open.md`。
+
 ## 隐私说明
 
 Local River 不会把整个 Vault 自动发送给模型 Provider。设计目标是只把当前任务线程和检索到的片段作为上下文。
@@ -163,6 +173,16 @@ River/Threads/
 ```
 
 如果你改过 `River 文件夹` 设置，请去对应文件夹下找。
+
+### 找不到全局行动项
+
+默认路径是：
+
+```text
+River/Actions/open.md
+```
+
+如果你刚刚手动编辑过任务线程，确认该任务文件位于 `River/Threads/` 下，并保存一次文件，让 Obsidian 触发修改事件。
 
 ### OpenAI API Key 配好了但没有模型回复
 

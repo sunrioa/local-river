@@ -9,7 +9,7 @@ export interface WorkspaceShellOptions {
 }
 
 export function renderWorkspaceShell(root: HTMLElement, options: WorkspaceShellOptions = {}): void {
-  const language = options.language ?? "en";
+  const language = options.language ?? "zh-CN";
   const riverRoot = options.riverRoot ?? "River";
   root.empty();
   root.addClass("local-river-workspace");

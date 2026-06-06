@@ -18,6 +18,7 @@ export interface Vault {
   read(file: TFile): Promise<string>;
   process(file: TFile, update: (content: string) => string): Promise<string>;
   getMarkdownFiles(): TFile[];
+  on(name: string, callback: (file: TAbstractFile) => void): unknown;
 }
 
 export class Notice {
@@ -38,7 +39,8 @@ export class Plugin {
       create: async (path: string) => ({ path, basename: path, extension: "md" }),
       read: async () => "",
       process: async (_file: TFile, update: (content: string) => string) => update(""),
-      getMarkdownFiles: () => []
+      getMarkdownFiles: () => [],
+      on: () => ({})
     },
     workspace: {
       getRightLeaf: () => ({ setViewState: async () => undefined }),

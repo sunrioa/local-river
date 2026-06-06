@@ -41,6 +41,7 @@ export type TranslationKey =
   | "notice.vaultUnavailable"
   | "notice.enterTaskTitle"
   | "notice.taskCreated"
+  | "notice.actionSyncFailed"
   | "notice.taskCreateFailed";
 
 const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
@@ -85,6 +86,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "notice.vaultUnavailable": "Local River 无法访问当前 Vault",
     "notice.enterTaskTitle": "请先输入任务标题",
     "notice.taskCreated": "已创建 River 任务：{path}",
+    "notice.actionSyncFailed": "River 行动项索引同步失败，请检查 River/Actions/open.md 路径权限。",
     "notice.taskCreateFailed": "无法创建 River 任务，请检查 River 设置和 Vault 权限。"
   },
   en: {
@@ -128,6 +130,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "notice.vaultUnavailable": "Local River vault is unavailable",
     "notice.enterTaskTitle": "Enter a task title first",
     "notice.taskCreated": "Created River task: {path}",
+    "notice.actionSyncFailed": "Could not sync the River action index. Check permissions for River/Actions/open.md.",
     "notice.taskCreateFailed": "Could not create River task. Check your River settings and vault permissions."
   }
 };
