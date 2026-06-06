@@ -3,7 +3,7 @@
   "name": "Local River",
   "version": "0.1.0",
   "minAppVersion": "1.7.2",
-  "description": "Task-centered River workspace for Markdown-first AI work in your Vault.",
+  "description": "Markdown-first local AI agent workspace for task threads, decisions, actions, and provider-based River turns.",
   "author": "ELAINA",
   "authorUrl": "",
   "isDesktopOnly": false

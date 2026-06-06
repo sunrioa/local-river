@@ -1,5 +1,11 @@
 .superpowers/
+docs/superpowers/
 node_modules/
 main.js
 coverage/
 *.tsbuildinfo
+.tmp/
+.obsidian/
+data.json
+*.log
+*.local

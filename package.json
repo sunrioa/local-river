@@ -1,7 +1,7 @@
 {
-  "name": "local-river",
+  "name": "obsidian-local-river",
   "version": "0.1.0",
-  "description": "Task-centered River workspace for Markdown-first AI work in Obsidian.",
+  "description": "Markdown-first local AI agent workspace for Obsidian.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
@@ -12,8 +12,12 @@
   },
   "keywords": [
     "obsidian",
+    "obsidian-plugin",
     "river",
-    "agent"
+    "ai-agent",
+    "markdown",
+    "local-first",
+    "knowledge-management"
   ],
   "author": "ELAINA",
   "license": "MIT",
