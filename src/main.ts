@@ -7,6 +7,7 @@ import { RiverWorkspaceView } from "./ui/RiverWorkspaceView";
 import { findProviderProfile } from "./providers/providerRegistry";
 import { TaskThreadService } from "./services/taskThreadService";
 import { ObsidianRiverVault } from "./vault/RiverVault";
+import { t } from "./i18n";
 
 export default class LocalRiverPlugin extends Plugin {
   declare settings: RiverSettings;
@@ -30,13 +31,13 @@ export default class LocalRiverPlugin extends Plugin {
   async activateView(): Promise<void> {
     const leaf = this.app.workspace?.getRightLeaf(true);
     if (!leaf) {
-      new Notice("Local River workspace is unavailable");
+      new Notice(t(this.settings.language, "notice.workspaceUnavailable"));
       return;
     }
 
     await leaf.setViewState({ type: VIEW_TYPE_RIVER_WORKSPACE, active: true });
     this.app.workspace?.revealLeaf(leaf);
-    new Notice("Local River workspace opened");
+    new Notice(t(this.settings.language, "notice.workspaceOpened"));
   }
 
   async saveSettings(): Promise<void> {
@@ -45,14 +46,14 @@ export default class LocalRiverPlugin extends Plugin {
 
   async createTaskFromWorkspace(root: HTMLElement): Promise<void> {
     if (!this.app.vault) {
-      new Notice("Local River vault is unavailable");
+      new Notice(t(this.settings.language, "notice.vaultUnavailable"));
       return;
     }
 
     const titleInput = root.querySelector<HTMLInputElement>(".local-river-task-title");
     const title = titleInput?.value.trim();
     if (!title) {
-      new Notice("Enter a task title first");
+      new Notice(t(this.settings.language, "notice.enterTaskTitle"));
       return;
     }
 
@@ -62,9 +63,9 @@ export default class LocalRiverPlugin extends Plugin {
       const service = new TaskThreadService(new ObsidianRiverVault(this.app.vault), this.settings.riverRoot);
       const date = new Date().toISOString().slice(0, 10);
       const path = await service.createTask(title, provider.id, provider.defaultModel, date, this.settings.language);
-      new Notice(`Created River task: ${path}`);
+      new Notice(t(this.settings.language, "notice.taskCreated", { path }));
     } catch {
-      new Notice("Could not create River task. Check your River settings and vault permissions.");
+      new Notice(t(this.settings.language, "notice.taskCreateFailed"));
     }
   }
 

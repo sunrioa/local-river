@@ -21,8 +21,10 @@ export class RiverWorkspaceView extends ItemView {
 
   async onOpen(): Promise<void> {
     renderWorkspaceShell(this.contentEl, {
+      language: this.plugin.settings.language,
       providers: this.plugin.settings.providers,
-      defaultProviderId: this.plugin.settings.defaultProviderId
+      defaultProviderId: this.plugin.settings.defaultProviderId,
+      riverRoot: this.plugin.settings.riverRoot
     });
     this.bindEvents();
   }

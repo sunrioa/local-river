@@ -21,7 +21,7 @@ const providers: ProviderProfile[] = [
 
 function createWorkspaceRoot(title: string, providerId?: string): HTMLElement {
   const root = document.createElement("div");
-  renderWorkspaceShell(root, { providers, defaultProviderId: "openai" });
+  renderWorkspaceShell(root, { language: "zh-CN", providers, defaultProviderId: "openai", riverRoot: "River" });
   const titleInput = root.querySelector<HTMLInputElement>(".local-river-task-title");
   if (titleInput) {
     titleInput.value = title;
@@ -127,10 +127,69 @@ describe("renderWorkspaceShell", () => {
   });
 });
 
+describe("renderWorkspaceShell i18n", () => {
+  it("renders Chinese workspace labels and only one New task control", () => {
+    const root = document.createElement("div");
+    renderWorkspaceShell(root, {
+      language: "zh-CN",
+      providers,
+      defaultProviderId: "openai",
+      riverRoot: "River"
+    });
+
+    expect(root.querySelector(".local-river-task-list")?.textContent).toContain("任务");
+    expect(root.querySelector(".local-river-thread")?.textContent).toContain("当前线程");
+    expect(root.querySelector(".local-river-side")?.textContent).toContain("上下文");
+    expect(root.querySelectorAll(".local-river-new-task")).toHaveLength(1);
+  });
+
+  it("renders English workspace labels when selected", () => {
+    const root = document.createElement("div");
+    renderWorkspaceShell(root, {
+      language: "en",
+      providers,
+      defaultProviderId: "openai",
+      riverRoot: "River"
+    });
+
+    expect(root.querySelector(".local-river-task-list")?.textContent).toContain("Tasks");
+    expect(root.querySelector(".local-river-thread")?.textContent).toContain("Current thread");
+    expect(root.querySelector(".local-river-side")?.textContent).toContain("Context");
+  });
+
+  it("marks unfinished River controls as disabled", () => {
+    const root = document.createElement("div");
+    renderWorkspaceShell(root, {
+      language: "zh-CN",
+      providers,
+      defaultProviderId: "openai",
+      riverRoot: "River"
+    });
+
+    expect(root.querySelector<HTMLButtonElement>(".local-river-ask")?.disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>(".local-river-sync-actions")?.disabled).toBe(true);
+  });
+
+  it("shows provider names with their default models and a Markdown source hint", () => {
+    const root = document.createElement("div");
+    renderWorkspaceShell(root, {
+      language: "en",
+      providers,
+      defaultProviderId: "openai",
+      riverRoot: "River"
+    });
+
+    expect(root.querySelector(".local-river-provider-select")?.textContent).toContain("OpenAI");
+    expect(root.querySelector(".local-river-provider-select")?.textContent).toContain("gpt-4.1");
+    expect(root.querySelector(".local-river-write-hint")?.textContent).toContain("River/Threads");
+    expect(root.querySelector(".local-river-write-hint")?.textContent).toContain("Markdown");
+  });
+});
+
 describe("RiverWorkspaceView", () => {
   it("renders the workspace shell on open", async () => {
     const plugin = {
-      settings: { providers: [], defaultProviderId: "openai" },
+      settings: { language: "en", providers: [], defaultProviderId: "openai", riverRoot: "River" },
       createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined)
     };
     const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
@@ -144,7 +203,7 @@ describe("RiverWorkspaceView", () => {
 
   it("delegates new task clicks to the plugin workspace creator", async () => {
     const plugin = {
-      settings: { providers: [], defaultProviderId: "openai" },
+      settings: { language: "en", providers: [], defaultProviderId: "openai", riverRoot: "River" },
       createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined)
     };
     const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
@@ -162,6 +221,14 @@ describe("LocalRiverPlugin.activateView", () => {
     const getRightLeaf = vi.fn(() => leaf);
     const revealLeaf = vi.fn();
     const plugin = new LocalRiverPlugin({} as never, {} as never);
+    plugin.settings = {
+      riverRoot: "River",
+      language: "en",
+      defaultProviderId: "openai",
+      excludedPaths: [],
+      keywordResultLimit: 12,
+      providers
+    };
     Object.defineProperty(plugin, "app", {
       value: { workspace: { getRightLeaf, revealLeaf } }
     });
@@ -188,7 +255,7 @@ describe("LocalRiverPlugin.createTaskFromWorkspace", () => {
     expect(vault.files.get(path)).toContain("# Review river workspace");
     expect(vault.files.get(path)).toContain("provider: gemini");
     expect(vault.files.get(path)).toContain("model: gemini-2.0-flash");
-    expect(Notice).toHaveBeenLastCalledWith(`Created River task: ${path}`);
+    expect(Notice).toHaveBeenLastCalledWith(`已创建 River 任务：${path}`);
   });
 
   it("creates task thread markdown using the configured language", async () => {
@@ -261,7 +328,18 @@ describe("LocalRiverPlugin.createTaskFromWorkspace", () => {
     await expect(plugin.createTaskFromWorkspace(root)).resolves.toBeUndefined();
 
     const failureNotice = vi.mocked(Notice).mock.calls.at(-1)?.[0];
-    expect(failureNotice).toBe("Could not create River task. Check your River settings and vault permissions.");
+    expect(failureNotice).toBe("无法创建 River 任务，请检查 River 设置和 Vault 权限。");
     expect(failureNotice).not.toContain("sensitive diagnostic details");
+  });
+
+  it("shows English notices when English is configured", async () => {
+    const vault = createMemoryVault();
+    const plugin = createPluginWithVault(vault, { language: "en" });
+    const root = createWorkspaceRoot("English notice task", "openai");
+
+    await plugin.createTaskFromWorkspace(root);
+
+    const path = "River/Threads/2026-06-06_english-notice-task.md";
+    expect(Notice).toHaveBeenLastCalledWith(`Created River task: ${path}`);
   });
 });
