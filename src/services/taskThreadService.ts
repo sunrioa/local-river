@@ -10,10 +10,16 @@ export class TaskThreadService {
   ) {}
 
   async createTask(title: string, providerId: string, model: string, date: string): Promise<string> {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      throw new Error("Task date must use YYYY-MM-DD format");
+    }
+
     const paths = buildRiverPaths(this.riverRoot);
-    await this.vault.ensureFolder(paths.root);
+    await this.ensureFolderPath(paths.root);
     await this.vault.ensureFolder(paths.threads);
-    const path = `${paths.threads}/${date}_${slugifyTitle(title)}.md`;
+
+    const slug = slugifyTitle(title) || "untitled-task";
+    const path = this.nextAvailableThreadPath(paths.threads, date, slug);
     const markdown = createTaskThreadMarkdown({
       title,
       status: "active",
@@ -28,5 +34,26 @@ export class TaskThreadService {
 
   async appendTurn(path: string, turn: RiverTurn): Promise<void> {
     await this.vault.process(path, (content) => appendRiverTurn(content, turn));
+  }
+
+  private async ensureFolderPath(path: string): Promise<void> {
+    const segments = path.split("/").filter(Boolean);
+    for (let index = 0; index < segments.length; index += 1) {
+      await this.vault.ensureFolder(segments.slice(0, index + 1).join("/"));
+    }
+  }
+
+  private nextAvailableThreadPath(threadsPath: string, date: string, slug: string): string {
+    const firstPath = `${threadsPath}/${date}_${slug}.md`;
+    if (!this.vault.exists(firstPath)) {
+      return firstPath;
+    }
+
+    for (let suffix = 2; ; suffix += 1) {
+      const path = `${threadsPath}/${date}_${slug}-${suffix}.md`;
+      if (!this.vault.exists(path)) {
+        return path;
+      }
+    }
   }
 }
