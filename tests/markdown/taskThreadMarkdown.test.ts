@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { appendRiverTurn, createTaskThreadMarkdown, extractOpenActions } from "../../src/markdown/taskThreadMarkdown";
+
+describe("task thread Markdown", () => {
+  it("creates a task thread with frontmatter and required sections", () => {
+    const markdown = createTaskThreadMarkdown({
+      title: "Investigate API latency",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    expect(markdown).toContain("type: task-thread");
+    expect(markdown).toContain("# Investigate API latency");
+    expect(markdown).toContain("## Current Goal");
+    expect(markdown).toContain("## Actions");
+  });
+
+  it("appends a River turn with provider, model, sources, prompt, and response", () => {
+    const base = createTaskThreadMarkdown({
+      title: "Task",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    const updated = appendRiverTurn(base, {
+      timestamp: "2026-06-06 01:12",
+      providerId: "openai",
+      model: "gpt-4.1",
+      prompt: "What changed?",
+      response: "Check the release note.",
+      sources: [{ path: "LLMWiki/Douyin/a.md", title: "A", score: 4, excerpt: "release note" }]
+    });
+    expect(updated).toContain("### 2026-06-06 01:12");
+    expect(updated).toContain("- Provider: openai");
+    expect(updated).toContain("[[LLMWiki/Douyin/a.md|A]]");
+    expect(updated).toContain("Check the release note.");
+  });
+
+  it("extracts open action checkbox lines", () => {
+    const actions = extractOpenActions("## Actions\n\n- [ ] First action\n- [x] Done action\n- [ ] Second action\n");
+    expect(actions.map((action) => action.text)).toEqual(["First action", "Second action"]);
+  });
+});
