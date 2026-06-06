@@ -1,4 +1,5 @@
 export type ProviderType = "openai-compatible" | "anthropic" | "gemini";
+export type RiverLanguage = "zh-CN" | "en";
 
 export interface ProviderProfile {
   id: string;
@@ -11,6 +12,7 @@ export interface ProviderProfile {
 
 export interface RiverSettings {
   riverRoot: string;
+  language: RiverLanguage;
   defaultProviderId: string;
   excludedPaths: string[];
   keywordResultLimit: number;

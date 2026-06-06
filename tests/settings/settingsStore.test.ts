@@ -26,4 +26,9 @@ describe("mergeSettings", () => {
     expect(result.providers[0].id).toBe("deepseek");
     expect(result.riverRoot).toBe(DEFAULT_SETTINGS.riverRoot);
   });
+
+  it("defaults to Chinese language for this Vault workflow", () => {
+    const result = mergeSettings(undefined);
+    expect(result.language).toBe("zh-CN");
+  });
 });

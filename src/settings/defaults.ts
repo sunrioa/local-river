@@ -2,6 +2,7 @@ import type { RiverSettings } from "../types";
 
 export const DEFAULT_SETTINGS: RiverSettings = {
   riverRoot: "River",
+  language: "zh-CN",
   defaultProviderId: "openai",
   excludedPaths: ["Private", "Diary", "Finance", ".obsidian"],
   keywordResultLimit: 8,

@@ -37,6 +37,7 @@ function createPluginWithVault(vault: Vault, settings: Partial<RiverSettings> = 
   const plugin = new LocalRiverPlugin({} as never, {} as never);
   plugin.settings = {
     riverRoot: "River",
+    language: "zh-CN",
     defaultProviderId: "openai",
     excludedPaths: [],
     keywordResultLimit: 12,
