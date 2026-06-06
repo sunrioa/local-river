@@ -27,28 +27,54 @@ export function appendRiverTurn(markdown: string, turn: RiverTurn): string {
   const sources = turn.sources
     .map((source) => `- [[${source.path}|${source.title}]] (score: ${source.score}) - ${source.excerpt}`)
     .join("\n");
-  const block = `\n### ${turn.timestamp}\n\n- Provider: ${turn.providerId}\n- Model: ${turn.model}\n\n#### Prompt\n\n${turn.prompt}\n\n#### Sources\n\n${sources || "- No sources used"}\n\n#### Response\n\n${turn.response}\n`;
+  const block = `\n### ${turn.timestamp}\n\n- Provider: ${turn.providerId}\n- Model: ${turn.model}\n\n#### Prompt\n\n${quoteMarkdownBlock(turn.prompt)}\n\n#### Sources\n\n${sources || "- No sources used"}\n\n#### Response\n\n${quoteMarkdownBlock(turn.response)}\n`;
   return insertIntoSection(markdown, "River Turns", block);
 }
 
 export function extractOpenActions(markdown: string): OpenAction[] {
-  return markdown
+  const actionsSection = getSectionBody(markdown, "Actions");
+  return actionsSection
     .split(/\r?\n/)
     .filter((line) => /^- \[ \] .+/.test(line.trim()))
     .map((raw) => ({ raw, text: raw.replace(/^- \[ \] /, "").trim() }));
 }
 
 export function insertIntoSection(markdown: string, section: string, block: string): string {
-  const heading = `## ${section}`;
-  const index = markdown.indexOf(heading);
-  if (index === -1) {
+  const range = findSectionRange(markdown, section);
+  if (!range) {
+    const heading = `## ${section}`;
     return `${markdown.trimEnd()}\n\n${heading}\n${block}`;
   }
-  const start = index + heading.length;
-  const nextHeading = markdown.slice(start).search(/\n## /);
-  if (nextHeading === -1) {
-    return `${markdown.slice(0, start).trimEnd()}\n${block}\n`;
+  return `${markdown.slice(0, range.bodyEnd).trimEnd()}\n${block}\n${markdown.slice(range.bodyEnd).trimStart()}`;
+}
+
+function getSectionBody(markdown: string, section: string): string {
+  const range = findSectionRange(markdown, section);
+  return range ? markdown.slice(range.bodyStart, range.bodyEnd) : "";
+}
+
+function findSectionRange(markdown: string, section: string): { bodyStart: number; bodyEnd: number } | undefined {
+  const heading = escapeRegExp(section);
+  const headingRegex = new RegExp(`(^|\\n)## ${heading}[ \\t]*(?:\\r?\\n|$)`);
+  const match = headingRegex.exec(markdown);
+  if (!match) {
+    return undefined;
   }
-  const insertAt = start + nextHeading;
-  return `${markdown.slice(0, insertAt).trimEnd()}\n${block}\n${markdown.slice(insertAt).trimStart()}`;
+  const bodyStart = match.index + match[0].length;
+  const nextHeading = /\n## [^\n]*(?:\r?\n|$)/.exec(markdown.slice(bodyStart));
+  return {
+    bodyStart,
+    bodyEnd: nextHeading ? bodyStart + nextHeading.index : markdown.length
+  };
+}
+
+function quoteMarkdownBlock(markdown: string): string {
+  return markdown
+    .split(/\r?\n/)
+    .map((line) => (line.length > 0 ? `> ${line}` : ">"))
+    .join("\n");
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

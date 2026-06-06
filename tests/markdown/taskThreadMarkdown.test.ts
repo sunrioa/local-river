@@ -44,4 +44,46 @@ describe("task thread Markdown", () => {
     const actions = extractOpenActions("## Actions\n\n- [ ] First action\n- [x] Done action\n- [ ] Second action\n");
     expect(actions.map((action) => action.text)).toEqual(["First action", "Second action"]);
   });
+
+  it("extracts open actions only from the Actions section", () => {
+    const actions = extractOpenActions(
+      [
+        "## River Turns",
+        "",
+        "- [ ] Ignore River turn checkbox",
+        "",
+        "## Actions",
+        "",
+        "- [ ] Keep action checkbox",
+        "",
+        "## Final Summary",
+        "",
+        "- [ ] Ignore summary checkbox"
+      ].join("\n")
+    );
+    expect(actions.map((action) => action.text)).toEqual(["Keep action checkbox"]);
+  });
+
+  it("keeps response headings from corrupting Actions extraction", () => {
+    const base = createTaskThreadMarkdown({
+      title: "Task",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06"
+    });
+    const updated = appendRiverTurn(base, {
+      timestamp: "2026-06-06 01:12",
+      providerId: "openai",
+      model: "gpt-4.1",
+      prompt: "Summarize",
+      response: "## Actions\n\n- [ ] Do not extract this\n\nKeep planning.",
+      sources: []
+    });
+    const withRealAction = updated.replace("\n## Actions\n\n## Pattern Candidates", "\n## Actions\n\n- [ ] Real action\n\n## Pattern Candidates");
+    const actions = extractOpenActions(withRealAction);
+    expect(updated).toContain("> ## Actions");
+    expect(actions.map((action) => action.text)).toEqual(["Real action"]);
+  });
 });
