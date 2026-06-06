@@ -21,6 +21,20 @@ describe("syncOpenActionsMarkdown", () => {
     expect(result).not.toContain("Done item");
   });
 
+  it("creates an open action aggregation from Chinese action sections", () => {
+    const result = syncOpenActionsMarkdown([
+      {
+        path: "River/Threads/2026-06-06_中文任务.md",
+        title: "中文任务",
+        markdown: "## 行动项\n\n- [ ] 跟进 API Key 配置\n- [x] 已完成\n"
+      }
+    ]);
+
+    expect(result).toContain("## [[River/Threads/2026-06-06_中文任务.md|中文任务]]");
+    expect(result).toContain("- [ ] 跟进 API Key 配置\n  - source: [[River/Threads/2026-06-06_中文任务.md|中文任务]]");
+    expect(result).not.toContain("已完成");
+  });
+
   it("renders a stable empty aggregate when all sources are completed", () => {
     const result = syncOpenActionsMarkdown([
       {

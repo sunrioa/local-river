@@ -1,6 +1,6 @@
-import type { RiverTurn } from "../types";
 import { appendRiverTurn, createTaskThreadMarkdown } from "../markdown/taskThreadMarkdown";
 import { buildRiverPaths, slugifyTitle } from "../vault/riverPaths";
+import type { RiverLanguage, RiverTurn } from "../types";
 import type { RiverVault } from "../vault/RiverVault";
 
 export class TaskThreadService {
@@ -9,7 +9,7 @@ export class TaskThreadService {
     private readonly riverRoot: string
   ) {}
 
-  async createTask(title: string, providerId: string, model: string, date: string): Promise<string> {
+  async createTask(title: string, providerId: string, model: string, date: string, language: RiverLanguage = "en"): Promise<string> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       throw new Error("Task date must use YYYY-MM-DD format");
     }
@@ -19,14 +19,17 @@ export class TaskThreadService {
     await this.vault.ensureFolder(paths.threads);
 
     const slug = slugifyTitle(title) || "untitled-task";
-    const markdown = createTaskThreadMarkdown({
-      title,
-      status: "active",
-      providerId,
-      model,
-      created: date,
-      updated: date
-    });
+    const markdown = createTaskThreadMarkdown(
+      {
+        title,
+        status: "active",
+        providerId,
+        model,
+        created: date,
+        updated: date
+      },
+      language
+    );
     return this.createAtAvailableThreadPath(paths.threads, date, slug, markdown);
   }
 

@@ -191,6 +191,18 @@ describe("LocalRiverPlugin.createTaskFromWorkspace", () => {
     expect(Notice).toHaveBeenLastCalledWith(`Created River task: ${path}`);
   });
 
+  it("creates task thread markdown using the configured language", async () => {
+    const vault = createMemoryVault();
+    const plugin = createPluginWithVault(vault, { language: "zh-CN" });
+    const root = createWorkspaceRoot("中文任务", "openai");
+
+    await plugin.createTaskFromWorkspace(root);
+
+    const content = vault.files.get("River/Threads/2026-06-06_中文任务.md");
+    expect(content).toContain("## 当前目标");
+    expect(content).toContain("## 行动项");
+  });
+
   it("falls back to the default provider when provider selection is missing", async () => {
     const vault = createMemoryVault();
     const plugin = createPluginWithVault(vault);

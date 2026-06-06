@@ -17,6 +17,24 @@ describe("task thread Markdown", () => {
     expect(markdown).toContain("## Actions");
   });
 
+  it("creates Chinese task thread sections when requested", () => {
+    const markdown = createTaskThreadMarkdown(
+      {
+        title: "Shopify River Agent 可行性",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "zh-CN"
+    );
+
+    expect(markdown).toContain("## 当前目标");
+    expect(markdown).toContain("## 行动项");
+    expect(markdown).not.toContain("## Current Goal");
+  });
+
   it("appends a River turn with provider, model, sources, prompt, and response", () => {
     const base = createTaskThreadMarkdown({
       title: "Task",
@@ -43,6 +61,11 @@ describe("task thread Markdown", () => {
   it("extracts open action checkbox lines", () => {
     const actions = extractOpenActions("## Actions\n\n- [ ] First action\n- [x] Done action\n- [ ] Second action\n");
     expect(actions.map((action) => action.text)).toEqual(["First action", "Second action"]);
+  });
+
+  it("extracts open actions from Chinese action sections", () => {
+    const actions = extractOpenActions(["## 行动项", "", "- [ ] 跟进 API Key 配置", "- [x] 已完成", "", "## 最终总结"].join("\n"));
+    expect(actions.map((action) => action.text)).toEqual(["跟进 API Key 配置"]);
   });
 
   it("extracts open actions only from the Actions section", () => {

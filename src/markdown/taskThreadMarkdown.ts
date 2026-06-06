@@ -1,18 +1,8 @@
-import type { RiverTurn, TaskThreadMeta } from "../types";
+import { getTaskThreadSections } from "../i18n";
 import { sanitizeRiverSources } from "../services/contextBuilder";
+import type { RiverLanguage, RiverTurn, TaskThreadMeta } from "../types";
 
-const SECTIONS = [
-  "Current Goal",
-  "Background",
-  "Known Constraints",
-  "Pinned Context",
-  "Investigation Log",
-  "River Turns",
-  "Decisions",
-  "Actions",
-  "Pattern Candidates",
-  "Final Summary"
-];
+const ACTION_SECTION_NAMES = ["Actions", "行动项"];
 
 export interface OpenAction {
   text: string;
@@ -28,8 +18,8 @@ export interface FinalSummaryInput {
   sources: string[];
 }
 
-export function createTaskThreadMarkdown(meta: TaskThreadMeta): string {
-  const sectionBody = SECTIONS.map((section) => `## ${section}\n`).join("\n");
+export function createTaskThreadMarkdown(meta: TaskThreadMeta, language: RiverLanguage = "en"): string {
+  const sectionBody = getTaskThreadSections(language).map((section) => `## ${section}\n`).join("\n");
   return `---\nriver:\n  type: task-thread\n  status: ${meta.status}\n  provider: ${meta.providerId}\n  model: ${meta.model}\n  created: ${meta.created}\n  updated: ${meta.updated}\n  tags:\n    - river\n---\n\n# ${meta.title}\n\n${sectionBody}`;
 }
 
@@ -42,11 +32,12 @@ export function appendRiverTurn(markdown: string, turn: RiverTurn): string {
 }
 
 export function extractOpenActions(markdown: string): OpenAction[] {
-  const actionsSection = getSectionBody(markdown, "Actions");
-  return actionsSection
-    .split(/\r?\n/)
-    .filter((line) => /^- \[ \] .+/.test(line))
-    .map((raw) => ({ raw, text: raw.replace(/^- \[ \] /, "").trim() }));
+  return ACTION_SECTION_NAMES.flatMap((section) =>
+    getSectionBody(markdown, section)
+      .split(/\r?\n/)
+      .filter((line) => /^- \[ \] .+/.test(line))
+      .map((raw) => ({ raw, text: raw.replace(/^- \[ \] /, "").trim() }))
+  );
 }
 
 export function appendFinalSummary(markdown: string, summary: FinalSummaryInput): string {

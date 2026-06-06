@@ -61,7 +61,7 @@ export default class LocalRiverPlugin extends Plugin {
       const provider = this.findWorkspaceProvider(providerSelect?.value);
       const service = new TaskThreadService(new ObsidianRiverVault(this.app.vault), this.settings.riverRoot);
       const date = new Date().toISOString().slice(0, 10);
-      const path = await service.createTask(title, provider.id, provider.defaultModel, date);
+      const path = await service.createTask(title, provider.id, provider.defaultModel, date, this.settings.language);
       new Notice(`Created River task: ${path}`);
     } catch {
       new Notice("Could not create River task. Check your River settings and vault permissions.");
