@@ -14,7 +14,7 @@ export function renderWorkspaceShell(root: HTMLElement): void {
   thread.createDiv({ cls: "local-river-panel-title", text: "Current thread" });
   thread.createEl("textarea", {
     cls: "local-river-prompt",
-    attr: { rows: "4", placeholder: "Ask River about this task" }
+    attr: { rows: "4", placeholder: "Ask River about this task", "aria-label": "Ask River about this task" }
   });
   thread.createEl("button", { text: "Ask River" });
 

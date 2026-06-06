@@ -25,7 +25,7 @@ export default class LocalRiverPlugin extends Plugin {
   }
 
   async activateView(): Promise<void> {
-    const leaf = this.app.workspace?.getRightLeaf(false);
+    const leaf = this.app.workspace?.getRightLeaf(true);
     if (!leaf) {
       new Notice("Local River workspace is unavailable");
       return;
