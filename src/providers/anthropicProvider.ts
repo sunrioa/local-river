@@ -25,6 +25,14 @@ export class AnthropicProvider implements ModelProvider {
       { model: request.model, max_tokens: 4000, system, messages }
     );
 
-    return { text: result.content?.map((item) => item.text ?? "").join("") ?? "" };
+    const text = result.content
+      ?.filter((item) => item.type === "text")
+      .map((item) => item.text ?? "")
+      .join("");
+    if (!text?.trim()) {
+      throw new Error("Anthropic provider returned an empty or malformed response");
+    }
+
+    return { text };
   }
 }

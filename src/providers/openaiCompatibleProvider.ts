@@ -21,6 +21,11 @@ export class OpenAICompatibleProvider implements ModelProvider {
       { model: request.model, messages: request.messages }
     );
 
-    return { text: result.choices?.[0]?.message?.content ?? "" };
+    const text = result.choices?.[0]?.message?.content;
+    if (!text?.trim()) {
+      throw new Error("OpenAI-compatible provider returned an empty or malformed response");
+    }
+
+    return { text };
   }
 }

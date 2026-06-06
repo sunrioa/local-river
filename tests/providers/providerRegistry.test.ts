@@ -32,12 +32,12 @@ const profiles: ProviderProfile[] = [
   }
 ];
 
-function requestResponse(json: unknown, status = 200) {
+function requestResponse(json: unknown, status = 200, text = "") {
   return {
     arrayBuffer: new ArrayBuffer(0),
     headers: {},
     json,
-    text: "",
+    text,
     status
   };
 }
@@ -127,7 +127,7 @@ describe("buildProvider", () => {
     });
   });
 
-  it("posts Gemini generateContent prompts and extracts candidate text", async () => {
+  it("posts Gemini generateContent with header auth, native roles, and extracts candidate text", async () => {
     vi.mocked(requestUrl).mockResolvedValue(
       requestResponse({ candidates: [{ content: { parts: [{ text: "Gemini " }, { text: "response" }] } }] })
     );
@@ -144,24 +144,70 @@ describe("buildProvider", () => {
 
     expect(response.text).toBe("Gemini response");
     expect(requestUrl).toHaveBeenCalledWith({
-      url: "https://generativelanguage.googleapis.com/v1beta/models/gemini%202.0%20flash:generateContent?key=gemini-key",
+      url: "https://generativelanguage.googleapis.com/v1beta/models/gemini%202.0%20flash:generateContent",
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "x-goog-api-key": "gemini-key"
       },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: "SYSTEM:\nBe brief.\n\nUSER:\nHello" }] }]
+        systemInstruction: { parts: [{ text: "Be brief." }] },
+        contents: [{ role: "user", parts: [{ text: "Hello" }] }]
       })
     });
+    const geminiRequest = vi.mocked(requestUrl).mock.calls[0][0];
+    if (typeof geminiRequest === "string") {
+      throw new Error("Expected Gemini request params");
+    }
+    expect(geminiRequest.url).not.toContain("gemini-key");
   });
 
-  it("throws when provider HTTP requests fail", async () => {
-    vi.mocked(requestUrl).mockResolvedValue(requestResponse({}, 401));
+  it("throws provider-specific errors for malformed or empty OpenAI responses", async () => {
+    vi.mocked(requestUrl).mockResolvedValue(requestResponse({ choices: [{ message: { content: "" } }] }));
     const provider = buildProvider(profiles[0]);
 
     await expect(provider.complete({ model: "gpt-4.1", messages: [], sources: [] })).rejects.toThrow(
-      "Provider request failed with status 401"
+      "OpenAI-compatible provider returned an empty or malformed response"
     );
+  });
+
+  it("throws provider-specific errors for malformed or empty Anthropic responses", async () => {
+    vi.mocked(requestUrl).mockResolvedValue(requestResponse({ content: [{ type: "text" }] }));
+    const provider = buildProvider(profiles[1]);
+
+    await expect(provider.complete({ model: "claude-3-7-sonnet-latest", messages: [], sources: [] })).rejects.toThrow(
+      "Anthropic provider returned an empty or malformed response"
+    );
+  });
+
+  it("throws provider-specific errors for malformed, empty, or blocked Gemini responses", async () => {
+    vi.mocked(requestUrl).mockResolvedValue(requestResponse({ candidates: [{ finishReason: "SAFETY" }] }));
+    const provider = buildProvider(profiles[2]);
+
+    await expect(provider.complete({ model: "gemini-2.0-flash", messages: [], sources: [] })).rejects.toThrow(
+      "Gemini provider returned no text"
+    );
+  });
+
+  it("throws sanitized bounded diagnostics when provider HTTP requests fail", async () => {
+    vi.mocked(requestUrl).mockResolvedValue(
+      requestResponse({ error: { message: "Invalid key openai-key should be hidden" } }, 401, "x".repeat(500))
+    );
+    const provider = buildProvider(profiles[0]);
+
+    let thrown: unknown;
+    try {
+      await provider.complete({ model: "gpt-4.1", messages: [], sources: [] });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(Error);
+    const message = (thrown as Error).message;
+    expect(message).toContain("Provider request failed with status 401");
+    expect(message).toContain("Invalid key [redacted] should be hidden");
+    expect(message).not.toContain("openai-key");
+    expect(message.length).toBeLessThanOrEqual(220);
   });
 });
 
