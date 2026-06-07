@@ -3,8 +3,10 @@ docs/superpowers/
 node_modules/
 main.js
 coverage/
+dist/
 *.tsbuildinfo
 .tmp/
+.tmp-tests/
 .obsidian/
 data.json
 *.log

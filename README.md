@@ -29,6 +29,7 @@ Supported:
 - Append River turns to the current task thread
 - Sync open checkbox actions into `River/Actions/open.md`
 - Configure OpenAI-compatible Base URL, API key, and default model
+- Preview River task threads in the standalone Ink TUI
 
 Not yet supported:
 
@@ -37,6 +38,7 @@ Not yet supported:
 - Manual Sync Actions button flow
 - Decision / pattern approval UI
 - Visual task list selection
+- TUI Provider calls and agent control
 
 ## Installation
 
@@ -194,6 +196,26 @@ npm run build
 ```
 
 Generated `main.js` is ignored by Git. Build it locally before installing into Obsidian.
+
+## Standalone TUI Preview
+
+The TUI is a separate Ink app under `packages/tui`. It reads a local Vault directly and does not require Obsidian to be open.
+
+Install TUI dependencies once:
+
+```powershell
+cd "C:\Users\ELAINA\Documents\New project 4\.worktrees\obsidian-local-river\packages\tui"
+npm install
+```
+
+Run from the repository root:
+
+```powershell
+cd "C:\Users\ELAINA\Documents\New project 4\.worktrees\obsidian-local-river"
+npm run tui -- --vault "C:\Users\ELAINA\Documents\Obsidian Vault" --query "provider routing"
+```
+
+The TUI shows task threads, the selected thread body, and a context preview built from River knowledge files and keyword sources. Use the prompt input to update retrieval. The current TUI does not call a Provider.
 
 ## Repository
 

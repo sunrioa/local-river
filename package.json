@@ -8,7 +8,11 @@
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tsc -noEmit -skipLibCheck"
+    "lint": "tsc -noEmit -skipLibCheck",
+    "tui": "npm --prefix packages/tui run dev --",
+    "tui:build": "npm --prefix packages/tui run build",
+    "tui:test": "npm --prefix packages/tui test",
+    "tui:lint": "npm --prefix packages/tui run lint"
   },
   "keywords": [
     "obsidian",
