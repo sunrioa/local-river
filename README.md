@@ -12,6 +12,7 @@ Obsidian Local River is an Obsidian plugin for task-centered AI work. It keeps A
 - Provider settings for OpenAI-compatible, Anthropic, and Gemini profiles
 - Per-task Provider selection
 - Ask River workflow with current task thread context
+- Local context preview before Ask River
 - Vault keyword retrieval before model calls
 - River responses appended back to `## River 回合` / `## River Turns`
 - Global open action index at `River/Actions/open.md`
@@ -23,6 +24,7 @@ Supported:
 
 - Create task-thread Markdown files
 - Ask River from the workspace
+- Preview current task context, River knowledge files, and keyword sources without calling a model
 - Retrieve relevant Vault Markdown snippets with keyword search
 - Append River turns to the current task thread
 - Sync open checkbox actions into `River/Actions/open.md`
@@ -115,7 +117,8 @@ Then:
 1. Enter or keep the current task title.
 2. Select the Provider for this request.
 3. Type a prompt in the text area.
-4. Click `询问 River` / `Ask River`.
+4. Optional: click `预览上下文` / `Preview context` to inspect local context without calling a Provider.
+5. Click `询问 River` / `Ask River`.
 
 The plugin will:
 
@@ -125,6 +128,19 @@ The plugin will:
 4. Send the current task thread and retrieved snippets to the selected Provider.
 5. Append the model response to `## River 回合` or `## River Turns`.
 6. Refresh `River/Actions/open.md`.
+
+### Preview Context
+
+`预览上下文` / `Preview context` builds a local-only preview in the workspace side panel. It shows:
+
+- current task thread excerpt
+- `RIVER.md`, `AGENTS.md`, `CLAUDE.md`, and related project context files
+- `RIVER_MEMORY.md` facts
+- `RIVER_DECISIONS.md` records
+- `RIVER_SKILLS/*.md` skills
+- keyword-retrieved Vault sources for the current prompt
+
+This preview does not call a Provider or require an API key.
 
 ## Action Sync
 
@@ -152,6 +168,8 @@ When you click `Ask River`, the plugin sends:
 - the current task thread Markdown
 - keyword-retrieved Vault snippets
 - your live prompt
+
+When you click `Preview context`, nothing is sent to a Provider.
 
 Provider API keys are stored in Obsidian plugin data and are not written to generated River Markdown. Task threads only record provider id, model name, prompt, response, and sanitized source links.
 

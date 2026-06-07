@@ -1,6 +1,6 @@
 import { normalizePath, Notice, Plugin, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { PLUGIN_NAME, VIEW_TYPE_RIVER_WORKSPACE } from "./constants";
-import type { ProviderProfile, RiverSettings } from "./types";
+import type { ContextSource, ProviderProfile, RiverSettings } from "./types";
 import { RiverSettingTab } from "./settings/RiverSettingTab";
 import { mergeSettings } from "./settings/settingsStore";
 import { RiverWorkspaceView } from "./ui/RiverWorkspaceView";
@@ -12,6 +12,15 @@ import { isTaskThreadMarkdownPath, syncOpenActions } from "./services/actionSync
 import { keywordSearch, type SearchableNote } from "./services/keywordRetriever";
 import { runRiver } from "./services/riverAgent";
 import { buildRiverPaths, slugifyTitle } from "./vault/riverPaths";
+import {
+  buildContextPreview,
+  findProjectContextFiles,
+  parseDecisionRecords,
+  parseMemoryDocument,
+  parseSkillDocuments,
+  type RiverContextPreview
+} from "./core";
+import { renderContextPreview } from "./ui/renderers";
 
 export default class LocalRiverPlugin extends Plugin {
   declare settings: RiverSettings;
@@ -112,6 +121,7 @@ export default class LocalRiverPlugin extends Plugin {
       const threadMarkdown = await riverVault.read(path);
       const notes = await this.loadSearchableNotes(riverVault, path);
       const sources = keywordSearch(notes, prompt, this.settings.excludedPaths, this.settings.keywordResultLimit);
+      renderContextPreview(root, this.buildWorkspaceContextPreview(threadMarkdown, prompt, notes, sources), this.settings.language);
       const turn = await runRiver({
         provider: buildProvider(providerProfile),
         model: providerProfile.defaultModel,
@@ -131,6 +141,34 @@ export default class LocalRiverPlugin extends Plugin {
       new Notice(t(this.settings.language, "notice.riverAskFailed"));
     } finally {
       this.setAskRiverBusy(askButton, false);
+    }
+  }
+
+  async previewContextFromWorkspace(root: HTMLElement): Promise<void> {
+    if (!this.app.vault) {
+      new Notice(t(this.settings.language, "notice.vaultUnavailable"));
+      return;
+    }
+
+    const title = this.readTaskTitle(root);
+    if (!title) {
+      new Notice(t(this.settings.language, "notice.enterTaskTitle"));
+      return;
+    }
+
+    const prompt = root.querySelector<HTMLTextAreaElement>(".local-river-prompt")?.value.trim() ?? "";
+
+    try {
+      const riverVault = new ObsidianRiverVault(this.app.vault);
+      const existingPath = this.findTaskThreadPath(riverVault, title);
+      const threadMarkdown = existingPath ? await riverVault.read(existingPath) : `# ${title}\n`;
+      const notes = await this.loadSearchableNotes(riverVault, existingPath);
+      const sources = prompt ? keywordSearch(notes, prompt, this.settings.excludedPaths, this.settings.keywordResultLimit) : [];
+      const preview = this.buildWorkspaceContextPreview(threadMarkdown, prompt, notes, sources);
+      renderContextPreview(root, preview, this.settings.language);
+      new Notice(t(this.settings.language, "notice.contextPreviewUpdated"));
+    } catch {
+      new Notice(t(this.settings.language, "notice.contextPreviewFailed"));
     }
   }
 
@@ -180,12 +218,12 @@ export default class LocalRiverPlugin extends Plugin {
       .at(-1);
   }
 
-  private async loadSearchableNotes(vault: RiverVault, currentThreadPath: string): Promise<SearchableNote[]> {
-    const currentPath = normalizePath(currentThreadPath);
+  private async loadSearchableNotes(vault: RiverVault, currentThreadPath: string | undefined): Promise<SearchableNote[]> {
+    const currentPath = currentThreadPath ? normalizePath(currentThreadPath) : undefined;
     const notes: SearchableNote[] = [];
     for (const file of vault.listMarkdownFiles()) {
       const path = normalizePath(file.path);
-      if (path === currentPath || !path.endsWith(".md")) {
+      if ((currentPath && path === currentPath) || !path.endsWith(".md")) {
         continue;
       }
       const content = await vault.read(path);
@@ -196,6 +234,32 @@ export default class LocalRiverPlugin extends Plugin {
       });
     }
     return notes;
+  }
+
+  private buildWorkspaceContextPreview(
+    threadMarkdown: string,
+    prompt: string,
+    notes: SearchableNote[],
+    keywordSources: ContextSource[]
+  ): RiverContextPreview {
+    const projectContextFiles = findProjectContextFiles(notes);
+    const memoryDocuments = projectContextFiles
+      .filter((file) => file.kind === "memory")
+      .map((file) => parseMemoryDocument(file.content, { path: file.path }));
+    const decisions = projectContextFiles
+      .filter((file) => file.kind === "decisions")
+      .flatMap((file) => parseDecisionRecords(file.content, file.path));
+    const skills = parseSkillDocuments(notes);
+
+    return buildContextPreview({
+      threadMarkdown,
+      prompt,
+      projectContextFiles,
+      memoryDocuments,
+      decisions,
+      skills,
+      keywordSources
+    });
   }
 
   private setAskRiverBusy(button: HTMLButtonElement | null, busy: boolean): void {

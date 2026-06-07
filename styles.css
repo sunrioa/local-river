@@ -83,3 +83,44 @@
   background: var(--background-primary);
   padding-left: 0;
 }
+
+.local-river-context-preview {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.local-river-context-preview-empty,
+.local-river-context-preview-section {
+  border-top: 1px solid var(--background-modifier-border);
+  padding-top: 8px;
+}
+
+.local-river-context-preview-heading {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: 700;
+  letter-spacing: 0;
+  margin-bottom: 6px;
+}
+
+.local-river-context-preview-row {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+}
+
+.local-river-context-preview-title {
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.local-river-context-preview-body,
+.local-river-context-preview-empty {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

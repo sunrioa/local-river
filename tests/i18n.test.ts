@@ -5,11 +5,13 @@ describe("i18n", () => {
   it("returns Chinese copy by default language key", () => {
     expect(t("zh-CN", "workspace.tasks")).toBe("任务");
     expect(t("zh-CN", "workspace.newTask")).toBe("新建任务");
+    expect(t("zh-CN", "workspace.previewContext")).toBe("预览上下文");
   });
 
   it("returns English copy when English is selected", () => {
     expect(t("en", "workspace.tasks")).toBe("Tasks");
     expect(t("en", "workspace.newTask")).toBe("New task");
+    expect(t("en", "workspace.previewContext")).toBe("Preview context");
   });
 
   it("falls back to English when a key is missing", () => {

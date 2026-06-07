@@ -169,6 +169,7 @@ describe("renderWorkspaceShell", () => {
 
     expect(root.querySelector(".local-river-provider-select")).toBeTruthy();
     expect(root.querySelector<HTMLSelectElement>(".local-river-provider-select")?.value).toBe("gemini");
+    expect(root.querySelector(".local-river-preview-context")).toBeTruthy();
     expect(root.querySelector(".local-river-sync-actions")).toBeTruthy();
   });
 });
@@ -213,7 +214,20 @@ describe("renderWorkspaceShell i18n", () => {
     });
 
     expect(root.querySelector<HTMLButtonElement>(".local-river-ask")?.disabled).toBe(false);
+    expect(root.querySelector<HTMLButtonElement>(".local-river-preview-context")?.disabled).toBe(false);
     expect(root.querySelector<HTMLButtonElement>(".local-river-sync-actions")?.disabled).toBe(true);
+  });
+
+  it("renders an empty context preview container", () => {
+    const root = document.createElement("div");
+    renderWorkspaceShell(root, {
+      language: "zh-CN",
+      providers,
+      defaultProviderId: "openai",
+      riverRoot: "River"
+    });
+
+    expect(root.querySelector(".local-river-context-preview")?.textContent).toContain("尚未生成上下文预览");
   });
 
   it("shows provider names with their default models and a Markdown source hint", () => {
@@ -274,6 +288,21 @@ describe("RiverWorkspaceView", () => {
     view.contentEl.querySelector<HTMLButtonElement>(".local-river-ask")?.click();
 
     expect(plugin.askRiverFromWorkspace).toHaveBeenCalledWith(view.contentEl);
+  });
+
+  it("delegates context preview clicks to the plugin workspace previewer", async () => {
+    const plugin = {
+      settings: { language: "en", providers: [], defaultProviderId: "openai", riverRoot: "River" },
+      createTaskFromWorkspace: vi.fn().mockResolvedValue(undefined),
+      askRiverFromWorkspace: vi.fn().mockResolvedValue(undefined),
+      previewContextFromWorkspace: vi.fn().mockResolvedValue(undefined)
+    };
+    const view = new RiverWorkspaceView({ setViewState: vi.fn() } as never, plugin as never);
+
+    await view.onOpen();
+    view.contentEl.querySelector<HTMLButtonElement>(".local-river-preview-context")?.click();
+
+    expect(plugin.previewContextFromWorkspace).toHaveBeenCalledWith(view.contentEl);
   });
 });
 
@@ -502,6 +531,7 @@ describe("LocalRiverPlugin.askRiverFromWorkspace", () => {
     expect(thread).toContain("> 总结：Shopify River 适合沉淀公开排查线程。");
     expect(thread).toContain("[[LLMWiki/Douyin/2026/shopify.md|Shopify River]]");
     expect(vault.files.get("River/Actions/open.md")).toContain("- [ ] 跟进 Provider 配置");
+    expect(root.querySelector(".local-river-context-preview")?.textContent).toContain("Shopify River");
     expect(Notice).toHaveBeenLastCalledWith("River 已回复：River/Threads/2026-06-06_shopify-river-agent-可行性.md");
   });
 
@@ -539,5 +569,51 @@ describe("LocalRiverPlugin.askRiverFromWorkspace", () => {
     expect(thread).toContain("#### Prompt");
     expect(thread).toContain("> Keep the English thread format.");
     expect(thread).not.toContain("- 提供商: openai");
+  });
+});
+
+describe("LocalRiverPlugin.previewContextFromWorkspace", () => {
+  const configuredProviders: ProviderProfile[] = [
+    { id: "openai", type: "openai-compatible", name: "OpenAI", apiKey: "test-key", defaultModel: "gpt-4.1" }
+  ];
+
+  it("renders project context, memory, decisions, skills, and keyword sources without calling a provider", async () => {
+    const vault = createMemoryVault();
+    vault.files.set(
+      "River/Threads/2026-06-06_provider-routing.md",
+      "# Provider routing\n\n## 当前目标\n\n选择每个任务的 Provider。\n"
+    );
+    vault.files.set("RIVER.md", "# River Project\n\nUse task-visible context.");
+    vault.files.set("RIVER_MEMORY.md", "# Memory\n\n- Provider selection is per task\n");
+    vault.files.set(
+      "RIVER_DECISIONS.md",
+      [
+        "# Decisions",
+        "",
+        "## Provider selection",
+        "- status: accepted",
+        "- decision: Select provider per task thread",
+        "- reason: Different tasks need different models"
+      ].join("\n")
+    );
+    vault.files.set(
+      "RIVER_SKILLS/review-codex.md",
+      ["---", "name: Review Codex Work", "description: Review AI coding sessions", "triggers: codex, review", "---", "", "Check tests and decisions."].join("\n")
+    );
+    vault.files.set("Docs/provider-routing.md", "# Provider Routing\n\nProvider routing should cite source paths.");
+    const plugin = createPluginWithVault(vault, { providers: configuredProviders, keywordResultLimit: 3 });
+    const root = createWorkspaceRoot("Provider routing", "openai", "provider routing source paths");
+
+    await plugin.previewContextFromWorkspace(root);
+
+    const previewText = root.querySelector(".local-river-context-preview")?.textContent ?? "";
+    expect(previewText).toContain("选择每个任务的 Provider");
+    expect(previewText).toContain("RIVER.md");
+    expect(previewText).toContain("Provider selection is per task");
+    expect(previewText).toContain("Select provider per task thread");
+    expect(previewText).toContain("Review Codex Work");
+    expect(previewText).toContain("Docs/provider-routing.md");
+    expect(providerComplete).not.toHaveBeenCalled();
+    expect(Notice).toHaveBeenLastCalledWith("上下文预览已更新");
   });
 });

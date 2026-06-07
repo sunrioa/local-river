@@ -38,5 +38,9 @@ export class RiverWorkspaceView extends ItemView {
     askRiverButton?.addEventListener("click", () => {
       void this.plugin.askRiverFromWorkspace(this.contentEl);
     });
+    const previewButton = this.contentEl.querySelector<HTMLButtonElement>(".local-river-preview-context");
+    previewButton?.addEventListener("click", () => {
+      void this.plugin.previewContextFromWorkspace(this.contentEl);
+    });
   }
 }

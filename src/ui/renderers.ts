@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import type { RiverContextPreview } from "../core";
 import type { ProviderProfile, RiverLanguage } from "../types";
 
 export interface WorkspaceShellOptions {
@@ -51,6 +52,11 @@ export function renderWorkspaceShell(root: HTMLElement, options: WorkspaceShellO
   const actions = thread.createDiv({ cls: "local-river-action-row" });
   actions.createEl("button", { text: t(language, "workspace.newTask"), cls: "mod-cta local-river-new-task" });
   actions.createEl("button", {
+    text: t(language, "workspace.previewContext"),
+    cls: "local-river-preview-context",
+    attr: { title: t(language, "workspace.previewContext") }
+  });
+  actions.createEl("button", {
     text: t(language, "workspace.askRiver"),
     cls: "local-river-ask",
     attr: { title: t(language, "workspace.askRiver") }
@@ -67,4 +73,80 @@ export function renderWorkspaceShell(root: HTMLElement, options: WorkspaceShellO
   side.createDiv({ cls: "local-river-context-item", text: t(language, "workspace.currentTaskThread") });
   side.createDiv({ cls: "local-river-context-item", text: t(language, "workspace.keywordRetrieval") });
   side.createDiv({ cls: "local-river-context-item", text: t(language, "workspace.decisionsAndActions") });
+  renderEmptyContextPreview(side.createDiv({ cls: "local-river-context-preview" }), language);
+}
+
+export function renderContextPreview(root: HTMLElement, preview: RiverContextPreview, language: RiverLanguage): void {
+  const container = root.querySelector<HTMLElement>(".local-river-context-preview");
+  if (!container) {
+    return;
+  }
+
+  container.empty();
+  renderPreviewSection(container, t(language, "workspace.contextPreviewThread"), [
+    {
+      title: t(language, "workspace.currentTaskThread"),
+      body: preview.threadExcerpt
+    }
+  ]);
+  renderPreviewSection(
+    container,
+    t(language, "workspace.contextPreviewProject"),
+    preview.projectContextFiles.map((file) => ({
+      title: file.path,
+      body: file.excerpt
+    }))
+  );
+  renderPreviewSection(
+    container,
+    t(language, "workspace.contextPreviewMemory"),
+    preview.memoryFacts.map((fact) => ({
+      title: fact.source,
+      body: fact.text
+    }))
+  );
+  renderPreviewSection(
+    container,
+    t(language, "workspace.contextPreviewDecisions"),
+    preview.decisions.map((decision) => ({
+      title: decision.topic,
+      body: decision.decision
+    }))
+  );
+  renderPreviewSection(
+    container,
+    t(language, "workspace.contextPreviewSkills"),
+    preview.skills.map((skill) => ({
+      title: skill.name,
+      body: skill.description || skill.excerpt
+    }))
+  );
+  renderPreviewSection(
+    container,
+    t(language, "workspace.contextPreviewSources"),
+    preview.keywordSources.map((source) => ({
+      title: source.path,
+      body: source.excerpt
+    }))
+  );
+}
+
+function renderEmptyContextPreview(container: HTMLElement, language: RiverLanguage): void {
+  container.empty();
+  container.createDiv({ cls: "local-river-context-preview-empty", text: t(language, "workspace.contextPreviewEmpty") });
+}
+
+function renderPreviewSection(container: HTMLElement, title: string, rows: Array<{ title: string; body: string }>): void {
+  const section = container.createDiv({ cls: "local-river-context-preview-section" });
+  section.createDiv({ cls: "local-river-context-preview-heading", text: `${title} (${rows.length})` });
+
+  if (rows.length === 0) {
+    return;
+  }
+
+  for (const row of rows) {
+    const item = section.createDiv({ cls: "local-river-context-preview-row" });
+    item.createDiv({ cls: "local-river-context-preview-title", text: row.title });
+    item.createDiv({ cls: "local-river-context-preview-body", text: row.body });
+  }
 }

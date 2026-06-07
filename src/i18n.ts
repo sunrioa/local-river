@@ -26,6 +26,7 @@ export type TranslationKey =
   | "workspace.closed"
   | "workspace.currentThread"
   | "workspace.context"
+  | "workspace.previewContext"
   | "workspace.newTask"
   | "workspace.askRiver"
   | "workspace.syncActions"
@@ -36,6 +37,13 @@ export type TranslationKey =
   | "workspace.currentTaskThread"
   | "workspace.keywordRetrieval"
   | "workspace.decisionsAndActions"
+  | "workspace.contextPreviewEmpty"
+  | "workspace.contextPreviewThread"
+  | "workspace.contextPreviewProject"
+  | "workspace.contextPreviewMemory"
+  | "workspace.contextPreviewDecisions"
+  | "workspace.contextPreviewSkills"
+  | "workspace.contextPreviewSources"
   | "notice.workspaceUnavailable"
   | "notice.workspaceOpened"
   | "notice.vaultUnavailable"
@@ -46,7 +54,9 @@ export type TranslationKey =
   | "notice.riverResponseAppended"
   | "notice.riverAskFailed"
   | "notice.actionSyncFailed"
-  | "notice.taskCreateFailed";
+  | "notice.taskCreateFailed"
+  | "notice.contextPreviewUpdated"
+  | "notice.contextPreviewFailed";
 
 const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
   "zh-CN": {
@@ -75,6 +85,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.closed": "已关闭",
     "workspace.currentThread": "当前线程",
     "workspace.context": "上下文",
+    "workspace.previewContext": "预览上下文",
     "workspace.newTask": "新建任务",
     "workspace.askRiver": "询问 River",
     "workspace.syncActions": "同步行动项",
@@ -85,6 +96,13 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.currentTaskThread": "当前任务线程",
     "workspace.keywordRetrieval": "Vault 关键词检索",
     "workspace.decisionsAndActions": "决策与行动项",
+    "workspace.contextPreviewEmpty": "尚未生成上下文预览",
+    "workspace.contextPreviewThread": "当前任务线程",
+    "workspace.contextPreviewProject": "项目上下文",
+    "workspace.contextPreviewMemory": "长期记忆",
+    "workspace.contextPreviewDecisions": "决策记录",
+    "workspace.contextPreviewSkills": "技能",
+    "workspace.contextPreviewSources": "关键词来源",
     "notice.workspaceUnavailable": "Local River 工作区不可用",
     "notice.workspaceOpened": "Local River 工作区已打开",
     "notice.vaultUnavailable": "Local River 无法访问当前 Vault",
@@ -95,7 +113,9 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "notice.riverResponseAppended": "River 已回复：{path}",
     "notice.riverAskFailed": "River 请求失败，请检查 Provider 配置、网络和模型名称。",
     "notice.actionSyncFailed": "River 行动项索引同步失败，请检查 River/Actions/open.md 路径权限。",
-    "notice.taskCreateFailed": "无法创建 River 任务，请检查 River 设置和 Vault 权限。"
+    "notice.taskCreateFailed": "无法创建 River 任务，请检查 River 设置和 Vault 权限。",
+    "notice.contextPreviewUpdated": "上下文预览已更新",
+    "notice.contextPreviewFailed": "上下文预览失败，请检查 River 文件和 Vault 权限。"
   },
   en: {
     "settings.language.name": "Language",
@@ -123,6 +143,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.closed": "Closed",
     "workspace.currentThread": "Current thread",
     "workspace.context": "Context",
+    "workspace.previewContext": "Preview context",
     "workspace.newTask": "New task",
     "workspace.askRiver": "Ask River",
     "workspace.syncActions": "Sync actions",
@@ -133,6 +154,13 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.currentTaskThread": "Current task thread",
     "workspace.keywordRetrieval": "Vault keyword retrieval",
     "workspace.decisionsAndActions": "Decisions and actions",
+    "workspace.contextPreviewEmpty": "No context preview yet",
+    "workspace.contextPreviewThread": "Current task thread",
+    "workspace.contextPreviewProject": "Project context",
+    "workspace.contextPreviewMemory": "Memory",
+    "workspace.contextPreviewDecisions": "Decisions",
+    "workspace.contextPreviewSkills": "Skills",
+    "workspace.contextPreviewSources": "Keyword sources",
     "notice.workspaceUnavailable": "Local River workspace is unavailable",
     "notice.workspaceOpened": "Local River workspace opened",
     "notice.vaultUnavailable": "Local River vault is unavailable",
@@ -143,7 +171,9 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "notice.riverResponseAppended": "River replied: {path}",
     "notice.riverAskFailed": "River request failed. Check Provider settings, network, and model name.",
     "notice.actionSyncFailed": "Could not sync the River action index. Check permissions for River/Actions/open.md.",
-    "notice.taskCreateFailed": "Could not create River task. Check your River settings and vault permissions."
+    "notice.taskCreateFailed": "Could not create River task. Check your River settings and vault permissions.",
+    "notice.contextPreviewUpdated": "Context preview updated",
+    "notice.contextPreviewFailed": "Could not build the context preview. Check River files and vault permissions."
   }
 };
 
