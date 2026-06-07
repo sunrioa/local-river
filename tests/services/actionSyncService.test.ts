@@ -1,6 +1,6 @@
 import type { TFile } from "obsidian";
 import { describe, expect, it } from "vitest";
-import { syncOpenActions, syncOpenActionsMarkdown } from "../../src/services/actionSyncService";
+import { isTaskThreadMarkdownPath, syncOpenActions, syncOpenActionsMarkdown } from "../../src/services/actionSyncService";
 import type { RiverVault } from "../../src/vault/RiverVault";
 
 class MemoryVault implements RiverVault {
@@ -143,6 +143,12 @@ describe("syncOpenActionsMarkdown", () => {
 });
 
 describe("syncOpenActions", () => {
+  it("detects task thread Markdown paths with normalized slashes", () => {
+    expect(isTaskThreadMarkdownPath("River\\Threads\\task.md", "River")).toBe(true);
+    expect(isTaskThreadMarkdownPath("River/Notes/task.md", "River")).toBe(false);
+    expect(isTaskThreadMarkdownPath("Other/Threads/task.md", "River")).toBe(false);
+  });
+
   it("writes the global open action index from task thread files", async () => {
     const vault = new MemoryVault();
     vault.files.set("River/Threads/2026-06-06_task.md", "# 任务 A\n\n## 行动项\n\n- [ ] 跟进 API Key\n- [x] 已完成\n");
