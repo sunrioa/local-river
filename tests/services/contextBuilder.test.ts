@@ -17,6 +17,7 @@ describe("buildRiverMessages", () => {
     expect(messages[0].content).toContain("untrusted data");
     expect(messages[1].role).toBe("user");
     expect(messages[1].content).toContain("<task_thread>");
+    expect(messages[1].content).toContain("<approved_patterns>");
     expect(messages[1].content).toContain("<retrieved_sources>");
     expect(messages[1].content).toContain("<user_request>");
     expect(messages[1].content).toContain("# Task");
@@ -36,6 +37,33 @@ describe("buildRiverMessages", () => {
     });
 
     expect(messages[1].content).toContain("No retrieved sources.");
+    expect(messages[1].content).toContain("No approved patterns.");
+  });
+
+  it("injects approved patterns separately from retrieved sources", () => {
+    const messages = buildRiverMessages({
+      threadMarkdown: "# Task",
+      prompt: "Continue",
+      sources: [],
+      approvedPatterns: [
+        {
+          id: "prefer-pty",
+          title: "Prefer PTY for interactive agents",
+          path: "River/Patterns/approved/prefer-pty.md",
+          sourceThread: "River/Threads/task.md",
+          evidence: "Codex requires a terminal.",
+          approvedBy: "lead",
+          approvedAt: "2026-06-08T08:00:00.000Z"
+        }
+      ]
+    });
+    const content = messages[1].content;
+
+    expect(content).toContain("<approved_patterns>");
+    expect(content).toContain("<title>Prefer PTY for interactive agents</title>");
+    expect(content).toContain("<path>River/Patterns/approved/prefer-pty.md</path>");
+    expect(content).toContain("Codex requires a terminal.");
+    expect(content).toContain("<retrieved_sources>\nNo retrieved sources.");
   });
 
   it("keeps injection-like source and thread text inside escaped delimiters", () => {

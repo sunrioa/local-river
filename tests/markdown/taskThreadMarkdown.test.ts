@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { appendFinalSummary, appendRiverTurn, createTaskThreadMarkdown, extractOpenActions } from "../../src/markdown/taskThreadMarkdown";
+import {
+  appendTimelineEvent,
+  appendFinalSummary,
+  appendRiverTurn,
+  createTaskThreadMarkdown,
+  extractOpenActions,
+  updateTaskThreadProvider
+} from "../../src/markdown/taskThreadMarkdown";
 
 describe("task thread Markdown", () => {
   it("creates a Chinese task thread by default with frontmatter and required sections", () => {
@@ -12,9 +19,25 @@ describe("task thread Markdown", () => {
       updated: "2026-06-06"
     });
     expect(markdown).toContain("type: task-thread");
+    expect(markdown).toContain("channel: default");
     expect(markdown).toContain("# Investigate API latency");
     expect(markdown).toContain("## 当前目标");
+    expect(markdown).toContain("## 时间线");
     expect(markdown).toContain("## 行动项");
+  });
+
+  it("writes a custom channel id to task thread frontmatter", () => {
+    const markdown = createTaskThreadMarkdown({
+      title: "Investigate API latency",
+      status: "active",
+      providerId: "openai",
+      model: "gpt-4.1",
+      created: "2026-06-06",
+      updated: "2026-06-06",
+      channelId: "infra-debug"
+    });
+
+    expect(markdown).toContain("channel: infra-debug");
   });
 
   it("creates Chinese task thread sections when requested", () => {
@@ -59,6 +82,32 @@ describe("task thread Markdown", () => {
     expect(updated).toContain("- Provider: openai");
     expect(updated).toContain("[[LLMWiki/Douyin/a.md|A]]");
     expect(updated).toContain("Check the release note.");
+    expect(updated).toContain("## Timeline");
+    expect(updated).toContain("user-message");
+    expect(updated).toContain("river-response");
+  });
+
+  it("updates provider and model in task thread frontmatter without changing the body", () => {
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
+
+    const updated = updateTaskThreadProvider(base, "anthropic", "claude-sonnet-4", "2026-06-07");
+
+    expect(updated).toContain("provider: anthropic");
+    expect(updated).toContain("model: claude-sonnet-4");
+    expect(updated).toContain("updated: 2026-06-07");
+    expect(updated).toContain("# Task");
+    expect(updated).toContain("## Current Goal");
+    expect(updated.match(/^---$/gm)).toHaveLength(2);
   });
 
   it("appends a River turn under an existing Chinese River turns section", () => {
@@ -99,6 +148,63 @@ describe("task thread Markdown", () => {
   it("extracts open actions from Chinese action sections", () => {
     const actions = extractOpenActions(["## 行动项", "", "- [ ] 跟进 API Key 配置", "- [x] 已完成", "", "## 最终总结"].join("\n"));
     expect(actions.map((action) => action.text)).toEqual(["跟进 API Key 配置"]);
+  });
+
+  it("extracts open and blocked actions from timeline action events", () => {
+    const base = createTaskThreadMarkdown(
+      {
+        title: "Task",
+        status: "active",
+        providerId: "openai",
+        model: "gpt-4.1",
+        created: "2026-06-06",
+        updated: "2026-06-06"
+      },
+      "en"
+    );
+    const withOpenAction = appendTimelineEvent(base, {
+      id: "action-open",
+      type: "action",
+      timestamp: "2026-06-08T08:00:00.000Z",
+      actor: "reviewer",
+      text: "Write GUI-only usage docs.",
+      status: "open",
+      owner: "Docs"
+    });
+    const withBlockedAction = appendTimelineEvent(withOpenAction, {
+      id: "action-blocked",
+      type: "action",
+      timestamp: "2026-06-08T08:01:00.000Z",
+      actor: "reviewer",
+      text: "Resolve provider settings storage.",
+      status: "blocked",
+      owner: "Bridge"
+    });
+    const withDoneAction = appendTimelineEvent(withBlockedAction, {
+      id: "action-done",
+      type: "action",
+      timestamp: "2026-06-08T08:02:00.000Z",
+      actor: "reviewer",
+      text: "Ignore completed task.",
+      status: "done"
+    });
+
+    expect(extractOpenActions(withDoneAction)).toEqual([
+      {
+        text: "Write GUI-only usage docs.",
+        raw: "- [ ] Write GUI-only usage docs.\n  - owner: Docs",
+        status: "open",
+        owner: "Docs",
+        source: "timeline"
+      },
+      {
+        text: "Resolve provider settings storage.",
+        raw: "- [ ] Resolve provider settings storage.\n  - status: blocked\n  - owner: Bridge",
+        status: "blocked",
+        owner: "Bridge",
+        source: "timeline"
+      }
+    ]);
   });
 
   it("extracts open actions only from the Actions section", () => {

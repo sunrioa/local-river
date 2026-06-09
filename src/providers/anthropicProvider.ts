@@ -1,5 +1,5 @@
 import type { ProviderProfile } from "../types";
-import { postJson } from "./http";
+import { obsidianProviderHttpClient, type ProviderHttpClient } from "./http";
 import type { ModelProvider, ProviderRequest, ProviderResponse } from "./types";
 
 interface AnthropicResponse {
@@ -9,14 +9,14 @@ interface AnthropicResponse {
 export class AnthropicProvider implements ModelProvider {
   id: string;
 
-  constructor(public profile: ProviderProfile) {
+  constructor(public profile: ProviderProfile, private httpClient: ProviderHttpClient = obsidianProviderHttpClient) {
     this.id = profile.id;
   }
 
   async complete(request: ProviderRequest): Promise<ProviderResponse> {
     const system = request.messages.find((message) => message.role === "system")?.content ?? "";
     const messages = request.messages.filter((message) => message.role !== "system");
-    const result = await postJson<AnthropicResponse>(
+    const result = await this.httpClient.postJson<AnthropicResponse>(
       "https://api.anthropic.com/v1/messages",
       {
         "x-api-key": this.profile.apiKey,

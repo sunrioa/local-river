@@ -31,6 +31,7 @@ export type TranslationKey =
   | "workspace.askRiver"
   | "workspace.syncActions"
   | "workspace.taskTitle"
+  | "workspace.channel"
   | "workspace.provider"
   | "workspace.prompt"
   | "workspace.writeHint"
@@ -39,6 +40,7 @@ export type TranslationKey =
   | "workspace.decisionsAndActions"
   | "workspace.contextPreviewEmpty"
   | "workspace.contextPreviewThread"
+  | "workspace.timeline"
   | "workspace.contextPreviewProject"
   | "workspace.contextPreviewMemory"
   | "workspace.contextPreviewDecisions"
@@ -90,6 +92,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.askRiver": "询问 River",
     "workspace.syncActions": "同步行动项",
     "workspace.taskTitle": "任务标题",
+    "workspace.channel": "频道",
     "workspace.provider": "Provider",
     "workspace.prompt": "围绕当前任务继续排查...",
     "workspace.writeHint": "新任务会写入 River/Threads，并以 Markdown 作为事实来源。",
@@ -98,6 +101,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.decisionsAndActions": "决策与行动项",
     "workspace.contextPreviewEmpty": "尚未生成上下文预览",
     "workspace.contextPreviewThread": "当前任务线程",
+    "workspace.timeline": "时间线",
     "workspace.contextPreviewProject": "项目上下文",
     "workspace.contextPreviewMemory": "长期记忆",
     "workspace.contextPreviewDecisions": "决策记录",
@@ -148,6 +152,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.askRiver": "Ask River",
     "workspace.syncActions": "Sync actions",
     "workspace.taskTitle": "Task title",
+    "workspace.channel": "Channel",
     "workspace.provider": "Provider",
     "workspace.prompt": "Ask River about this task",
     "workspace.writeHint": "New tasks are written to River/Threads with Markdown as the source of truth.",
@@ -156,6 +161,7 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
     "workspace.decisionsAndActions": "Decisions and actions",
     "workspace.contextPreviewEmpty": "No context preview yet",
     "workspace.contextPreviewThread": "Current task thread",
+    "workspace.timeline": "Timeline",
     "workspace.contextPreviewProject": "Project context",
     "workspace.contextPreviewMemory": "Memory",
     "workspace.contextPreviewDecisions": "Decisions",
@@ -178,8 +184,8 @@ const COPY: Record<RiverLanguage, Partial<Record<TranslationKey, string>>> = {
 };
 
 const TASK_THREAD_SECTIONS: Record<RiverLanguage, string[]> = {
-  "zh-CN": ["当前目标", "背景", "已知约束", "固定上下文", "排查记录", "River 回合", "决策", "行动项", "Pattern 候选", "最终总结"],
-  en: ["Current Goal", "Background", "Known Constraints", "Pinned Context", "Investigation Log", "River Turns", "Decisions", "Actions", "Pattern Candidates", "Final Summary"]
+  "zh-CN": ["当前目标", "背景", "已知约束", "固定上下文", "排查记录", "时间线", "River 回合", "决策", "行动项", "Pattern 候选", "最终总结"],
+  en: ["Current Goal", "Background", "Known Constraints", "Pinned Context", "Investigation Log", "Timeline", "River Turns", "Decisions", "Actions", "Pattern Candidates", "Final Summary"]
 };
 
 export function t(language: RiverLanguage, key: string, params: Record<string, string> = {}): string {

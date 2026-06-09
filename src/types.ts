@@ -26,6 +26,7 @@ export interface TaskThreadMeta {
   model: string;
   created: string;
   updated: string;
+  channelId?: string;
 }
 
 export interface RiverTurn {

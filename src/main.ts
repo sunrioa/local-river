@@ -75,10 +75,11 @@ export default class LocalRiverPlugin extends Plugin {
     try {
       const providerSelect = root.querySelector<HTMLSelectElement>(".local-river-provider-select");
       const provider = this.findWorkspaceProvider(providerSelect?.value);
+      const channelId = root.querySelector<HTMLInputElement>(".local-river-channel-id")?.value.trim() || "default";
       const riverVault = new ObsidianRiverVault(this.app.vault);
       const service = new TaskThreadService(riverVault, this.settings.riverRoot);
       const date = new Date().toISOString().slice(0, 10);
-      const path = await service.createTask(title, provider.id, provider.defaultModel, date, this.settings.language);
+      const path = await service.createTask(title, provider.id, provider.defaultModel, date, this.settings.language, channelId);
       await this.syncOpenActionsSafely();
       new Notice(t(this.settings.language, "notice.taskCreated", { path }));
     } catch {
@@ -202,7 +203,8 @@ export default class LocalRiverPlugin extends Plugin {
       providerProfile.id,
       providerProfile.defaultModel,
       new Date().toISOString().slice(0, 10),
-      this.settings.language
+      this.settings.language,
+      "default"
     );
   }
 

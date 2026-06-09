@@ -5,12 +5,16 @@ describe("river paths", () => {
   it("normalizes default River paths", () => {
     expect(buildRiverPaths("River")).toEqual({
       root: "River",
+      channels: "River/Channels",
+      defaultChannel: "River/Channels/default.md",
       threads: "River/Threads",
       decisions: "River/Decisions",
       actions: "River/Actions",
       openActions: "River/Actions/open.md",
       doneActions: "River/Actions/done.md",
       patterns: "River/Patterns",
+      patternCandidates: "River/Patterns/candidates",
+      approvedPatterns: "River/Patterns/approved",
       settings: "River/Settings"
     });
   });

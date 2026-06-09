@@ -56,6 +56,15 @@ describe("TaskThreadService", () => {
     expect(vault.files.get(path)).toContain("provider: openai");
   });
 
+  it("writes a custom channel id when creating a task", async () => {
+    const vault = new MemoryVault();
+    const service = new TaskThreadService(vault, "River");
+
+    const path = await service.createTask("Channel task", "openai", "gpt-4.1", "2026-06-06", "en", "infra-debug");
+
+    expect(vault.files.get(path)).toContain("channel: infra-debug");
+  });
+
   it("appends River turns into an existing task", async () => {
     const vault = new MemoryVault();
     const service = new TaskThreadService(vault, "River");

@@ -1,0 +1,21 @@
+{
+  "name": "@local-river/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.json && node build.mjs",
+    "dev": "npm run build && electron dist/electronMain.js",
+    "test": "vitest run",
+    "lint": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "electron": "^42.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.5.4",
+    "vitest": "^4.1.8"
+  }
+}

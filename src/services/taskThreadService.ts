@@ -9,7 +9,14 @@ export class TaskThreadService {
     private readonly riverRoot: string
   ) {}
 
-  async createTask(title: string, providerId: string, model: string, date: string, language: RiverLanguage = "zh-CN"): Promise<string> {
+  async createTask(
+    title: string,
+    providerId: string,
+    model: string,
+    date: string,
+    language: RiverLanguage = "zh-CN",
+    channelId = "default"
+  ): Promise<string> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       throw new Error("Task date must use YYYY-MM-DD format");
     }
@@ -26,7 +33,8 @@ export class TaskThreadService {
         providerId,
         model,
         created: date,
-        updated: date
+        updated: date,
+        channelId
       },
       language
     );

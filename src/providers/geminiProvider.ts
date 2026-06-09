@@ -1,5 +1,5 @@
 import type { ProviderProfile } from "../types";
-import { postJson } from "./http";
+import { obsidianProviderHttpClient, type ProviderHttpClient } from "./http";
 import type { ModelProvider, ProviderRequest, ProviderResponse } from "./types";
 
 interface GeminiResponse {
@@ -14,7 +14,7 @@ interface GeminiContent {
 export class GeminiProvider implements ModelProvider {
   id: string;
 
-  constructor(public profile: ProviderProfile) {
+  constructor(public profile: ProviderProfile, private httpClient: ProviderHttpClient = obsidianProviderHttpClient) {
     this.id = profile.id;
   }
 
@@ -33,7 +33,7 @@ export class GeminiProvider implements ModelProvider {
       ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
       contents
     };
-    const result = await postJson<GeminiResponse>(
+    const result = await this.httpClient.postJson<GeminiResponse>(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(request.model)}:generateContent`,
       { "x-goog-api-key": this.profile.apiKey },
       body

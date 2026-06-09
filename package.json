@@ -1,7 +1,7 @@
 {
-  "name": "obsidian-local-river",
+  "name": "local-river",
   "version": "0.1.0",
-  "description": "Markdown-first local AI agent workspace for Obsidian.",
+  "description": "Markdown-first local AI agent workspace with a bilingual GUI, Bridge, and coding-agent shim.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
@@ -12,16 +12,31 @@
     "tui": "npm --prefix packages/tui run dev --",
     "tui:build": "npm --prefix packages/tui run build",
     "tui:test": "npm --prefix packages/tui test",
-    "tui:lint": "npm --prefix packages/tui run lint"
+    "tui:lint": "npm --prefix packages/tui run lint",
+    "gui": "npm --prefix packages/gui run dev --",
+    "gui:build": "npm --prefix packages/gui run build",
+    "gui:test": "npm --prefix packages/gui test",
+    "gui:lint": "npm --prefix packages/gui run lint",
+    "desktop:build": "npm --prefix packages/desktop run build",
+    "desktop:dev": "npm --prefix packages/desktop run dev",
+    "desktop:test": "npm --prefix packages/desktop test",
+    "desktop:lint": "npm --prefix packages/desktop run lint",
+    "bridge": "npm --prefix packages/bridge run dev",
+    "bridge:build": "npm --prefix packages/bridge run build",
+    "bridge:test": "npm --prefix packages/bridge test",
+    "bridge:lint": "npm --prefix packages/bridge run lint"
   },
   "keywords": [
     "obsidian",
     "obsidian-plugin",
     "river",
     "ai-agent",
+    "agent-workspace",
+    "coding-agent",
     "markdown",
     "local-first",
-    "knowledge-management"
+    "knowledge-management",
+    "task-management"
   ],
   "author": "ELAINA",
   "license": "MIT",

@@ -1,5 +1,5 @@
 import type { ProviderProfile } from "../types";
-import { postJson } from "./http";
+import { obsidianProviderHttpClient, type ProviderHttpClient } from "./http";
 import type { ModelProvider, ProviderRequest, ProviderResponse } from "./types";
 
 interface OpenAIResponse {
@@ -9,13 +9,13 @@ interface OpenAIResponse {
 export class OpenAICompatibleProvider implements ModelProvider {
   id: string;
 
-  constructor(public profile: ProviderProfile) {
+  constructor(public profile: ProviderProfile, private httpClient: ProviderHttpClient = obsidianProviderHttpClient) {
     this.id = profile.id;
   }
 
   async complete(request: ProviderRequest): Promise<ProviderResponse> {
     const baseUrl = this.profile.baseUrl ?? "https://api.openai.com/v1";
-    const result = await postJson<OpenAIResponse>(
+    const result = await this.httpClient.postJson<OpenAIResponse>(
       `${baseUrl.replace(/\/$/, "")}/chat/completions`,
       { Authorization: `Bearer ${this.profile.apiKey}` },
       { model: request.model, messages: request.messages }

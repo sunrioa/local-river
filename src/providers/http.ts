@@ -1,24 +1,58 @@
-import { requestUrl } from "obsidian";
-
 const MAX_ERROR_DETAIL_LENGTH = 160;
 
-export async function postJson<T>(url: string, headers: Record<string, string>, body: unknown): Promise<T> {
-  const response = await requestUrl({
-    url,
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...headers
-    },
-    body: JSON.stringify(body)
-  });
+export interface ProviderHttpResponse {
+  status: number;
+  json: unknown;
+  text: string;
+}
 
-  if (response.status < 200 || response.status >= 300) {
-    const detail = summarizeError(response.json, response.text, headers);
-    throw new Error(`Provider request failed with status ${response.status}${detail ? `: ${detail}` : ""}`);
+export interface ProviderHttpTransport {
+  postJson(url: string, headers: Record<string, string>, body: unknown): Promise<ProviderHttpResponse>;
+}
+
+export interface ProviderHttpClient {
+  postJson<T>(url: string, headers: Record<string, string>, body: unknown): Promise<T>;
+}
+
+export function createProviderHttpClient(transport: ProviderHttpTransport): ProviderHttpClient {
+  return {
+    async postJson<T>(url: string, headers: Record<string, string>, body: unknown): Promise<T> {
+      const requestHeaders = {
+        "Content-Type": "application/json",
+        ...headers
+      };
+      const response = await transport.postJson(url, requestHeaders, body);
+
+      if (response.status < 200 || response.status >= 300) {
+        const detail = summarizeError(response.json, response.text, requestHeaders);
+        throw new Error(`Provider request failed with status ${response.status}${detail ? `: ${detail}` : ""}`);
+      }
+
+      return response.json as T;
+    }
+  };
+}
+
+export const obsidianProviderHttpClient = createProviderHttpClient({
+  async postJson(url: string, headers: Record<string, string>, body: unknown): Promise<ProviderHttpResponse> {
+    const { requestUrl } = await import("obsidian");
+    const response = await requestUrl({
+      url,
+      method: "POST",
+      headers,
+      body: JSON.stringify(body)
+    });
+
+    return {
+      status: response.status,
+      json: response.json,
+      text: response.text
+    };
   }
+});
 
-  return response.json as T;
+export async function postJson<T>(url: string, headers: Record<string, string>, body: unknown): Promise<T> {
+  return obsidianProviderHttpClient.postJson<T>(url, headers, body);
 }
 
 function summarizeError(json: unknown, text: string, headers: Record<string, string>): string {

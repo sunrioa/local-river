@@ -1,5 +1,9 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, extname, join, relative, resolve, sep } from "node:path";
+import { parseChannelMarkdownNotes } from "../../../src/core/channels";
+import type { RiverChannel } from "../../../src/core/schema/channel";
+import type { RiverThreadTimelineEvent } from "../../../src/core/schema/timeline";
+import { parseTimelineEvents } from "../../../src/core/timeline";
 import type { SearchableNote } from "../../../src/services/keywordRetriever";
 
 export interface RiverTuiThreadSummary {
@@ -7,11 +11,14 @@ export interface RiverTuiThreadSummary {
   title: string;
   basename: string;
   content: string;
+  channelId?: string;
+  timelineEvents?: RiverThreadTimelineEvent[];
 }
 
 export interface RiverTuiVaultIndex {
   vaultPath: string;
   riverRoot: string;
+  channels?: RiverChannel[];
   threads: RiverTuiThreadSummary[];
   notes: SearchableNote[];
 }
@@ -41,19 +48,23 @@ export async function loadVaultIndex(options: LoadVaultIndexOptions): Promise<Ri
     })
   );
   const threadPrefix = `${riverRoot}/Threads/`;
+  const channels = parseChannelMarkdownNotes(notes.map((note) => ({ path: note.path, content: note.content })), riverRoot);
   const threads = notes
     .filter((note) => note.path.startsWith(threadPrefix))
     .map((note) => ({
       path: note.path,
       title: note.title,
       basename: stripMarkdownExtension(basename(note.path)),
-      content: note.content
+      content: note.content,
+      channelId: extractFrontmatterValue(note.content, "channel") ?? "default",
+      timelineEvents: parseTimelineEvents(note.content)
     }))
     .sort((a, b) => b.path.localeCompare(a.path));
 
   return {
     vaultPath,
     riverRoot,
+    channels,
     threads,
     notes
   };
@@ -85,6 +96,12 @@ async function listMarkdownFiles(root: string, directory: string, excludedDirect
 
 function extractMarkdownTitle(markdown: string): string | undefined {
   return /^#\s+(.+?)\s*$/m.exec(markdown)?.[1]?.trim();
+}
+
+function extractFrontmatterValue(markdown: string, key: string): string | undefined {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown)?.[1];
+  const source = frontmatter ?? markdown;
+  return new RegExp(`^\\s*${key}\\s*:\\s*(.+?)\\s*$`, "im").exec(source)?.[1]?.trim();
 }
 
 function stripMarkdownExtension(value: string): string {

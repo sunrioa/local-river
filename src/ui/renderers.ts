@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import type { RiverContextPreview } from "../core";
+import { parseTimelineEvents } from "../core/timeline";
 import type { ProviderProfile, RiverLanguage } from "../types";
 
 export interface WorkspaceShellOptions {
@@ -34,6 +35,10 @@ export function renderWorkspaceShell(root: HTMLElement, options: WorkspaceShellO
   controls.createEl("input", {
     cls: "local-river-task-title",
     attr: { placeholder: t(language, "workspace.taskTitle"), "aria-label": t(language, "workspace.taskTitle") }
+  });
+  controls.createEl("input", {
+    cls: "local-river-channel-id",
+    attr: { placeholder: t(language, "workspace.channel"), "aria-label": t(language, "workspace.channel"), value: "default" }
   });
   const providerSelect = controls.createEl("select", { cls: "local-river-provider-select", attr: { "aria-label": t(language, "workspace.provider") } });
   for (const provider of options.providers ?? []) {
@@ -89,6 +94,14 @@ export function renderContextPreview(root: HTMLElement, preview: RiverContextPre
       body: preview.threadExcerpt
     }
   ]);
+  renderPreviewSection(
+    container,
+    t(language, "workspace.timeline"),
+    parseTimelineEvents(preview.threadExcerpt).map((event) => ({
+      title: `${event.type} · ${event.actor}`,
+      body: "body" in event ? event.body : event.summary ?? event.type
+    }))
+  );
   renderPreviewSection(
     container,
     t(language, "workspace.contextPreviewProject"),

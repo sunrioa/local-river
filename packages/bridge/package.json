@@ -1,0 +1,24 @@
+{
+  "name": "@local-river/bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "agent": "tsx src/agentCli.ts",
+    "agent:codex": "tsx src/agentCli.ts --agent codex",
+    "agent:claude": "tsx src/agentCli.ts --agent claude-code",
+    "build": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "tsx": "^4.22.4",
+    "typescript": "^5.5.4",
+    "vitest": "^4.1.8"
+  },
+  "optionalDependencies": {
+    "node-pty": "^1.1.0"
+  }
+}

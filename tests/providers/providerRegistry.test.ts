@@ -94,6 +94,27 @@ describe("buildProvider", () => {
     });
   });
 
+  it("allows providers to use an injected HTTP client outside Obsidian", async () => {
+    const httpClient = {
+      postJson: vi.fn().mockResolvedValue({ choices: [{ message: { content: "Injected response" } }] })
+    };
+    const provider = buildProvider(profiles[0], { httpClient });
+
+    const response = await provider.complete({
+      model: "gpt-4.1",
+      messages: [{ role: "user", content: "Hello" }],
+      sources: []
+    });
+
+    expect(response.text).toBe("Injected response");
+    expect(httpClient.postJson).toHaveBeenCalledWith(
+      "https://api.openai.com/v1/chat/completions",
+      { Authorization: "Bearer openai-key" },
+      { model: "gpt-4.1", messages: [{ role: "user", content: "Hello" }] }
+    );
+    expect(requestUrl).not.toHaveBeenCalled();
+  });
+
   it("posts Anthropic messages with system prompt separated and extracts text blocks", async () => {
     vi.mocked(requestUrl).mockResolvedValue(
       requestResponse({ content: [{ type: "text", text: "Anthropic " }, { type: "text", text: "response" }] })

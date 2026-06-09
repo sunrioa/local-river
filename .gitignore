@@ -11,3 +11,9 @@ dist/
 data.json
 *.log
 *.local
+bridge.config.json
+packages/bridge/bridge.config.json
+*.secrets.json
+packages/bridge/codex
+packages/bridge/codex.cmd
+packages/bridge/codex.ps1
